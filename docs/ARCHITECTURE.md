@@ -1,4 +1,38 @@
-# How a sensor sample reaches LapViz
+# KartPedal measurement architecture
+
+## Integration decision · 13 December 2026
+
+Keep two independent offline loggers, one shoe and one shin IMU per leg. Preserve V18 capture, journal recovery and the existing estimator. No phone, kart modification, RaceBox or pressure sensor is required. Treat V18 as the historical baseline. Follow the [roadmap](../TODO.md) for changes.
+
+KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motion, qualified action candidates and export. Karting 7 owns the shared RaceBox/DJI/wearable timeline, edits, track layout, kart classes, spatial comparisons, coaching, history and Horizon. A standalone desktop workflow remains useful for bench diagnostics and calibration. Keep existing video, GPS and LVZ adapters compatible while extracting the reusable measurement result. This avoids a second analysis application and conflicting time corrections.
+
+## Proposed exchange v1 · pending implementation
+
+Use a directory of JSON and CSV tables. A consumer should need neither LapViz nor a firmware decoder. Keep source files immutable and available for reprocessing.
+
+| File | Required meaning |
+|---|---|
+| manifest.json | Schema version, session ID, synthetic flag, processor and firmware versions, source hashes, side, device and boot IDs, channel definitions, axes, units, configured and observed rates per stream |
+| clocks.json and anchors.csv | Clock IDs and origins, original paired times, fit/check role, source and resolution, offset, slope, valid interval, fit and independent residuals, uncertainty and alignment status |
+| calibration.json | Profile ID, device/configuration binding, mounting frame, bias, neutral, direction, geometry checks and processing thresholds |
+| samples/ | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and optional session time. Preserve native sample instants. A lightweight view may omit these tables if declared. |
+| motion.csv | Side, elapsed time and clock ID, signed excursion in degrees, rate in degrees/s, validity, reason, confidence and calibration reference. Declare the derived grid separately from sensor rates. |
+| events.csv | Side, kind, crossing and confirmation times, direction, magnitude, evidence, uncertainty, validity and confidence. Label inferred actions as candidates. |
+| quality.json and gaps.csv | Integrity, rates, loss, clipping, reacquisition, discarded intervals, epoch boundaries and timing limits |
+
+Keep absent sides absent. Leave invalid values empty with explicit reasons. Zero is a valid measurement. Never interpolate across loss or resets. Export local time when independent clocks cannot be joined. Retain the original evidence so downstream edits never require re-fitting a clock already applied.
+
+**Example** using the synthetic right-foot trace, abbreviated for readability.
+
+```csv
+elapsed_s,side,angle_deg,rate_deg_s,valid,reason
+30.770,R,2.961562,12.651165,1,valid
+63.500,R,,,0,missing_or_uncertain
+```
+
+The 30.773 s threshold crossing was confirmed at 30.820 s. Neither timestamp proves pedal contact. A consumer maps the declared clock to its own timeline once, samples valid motion for display and compares event crossings with their uncertainty.
+
+## Current implementation · how a sensor sample reaches LapViz
 
 ```mermaid
 flowchart LR

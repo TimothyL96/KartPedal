@@ -1,6 +1,8 @@
 # ✅ Pre-hardware release results
 
-**27 November 2026 · Windows.** The release passed its software checks using synthetic SD recordings. The components are still in delivery. The next qualification run starts with one bare controller on USB.
+**27 November 2026 · Windows.** The release passed its software checks using synthetic SD recordings. The results below describe that release.
+
+**Physical update · 13 December 2026.** The operator reported diagnostic USB flash and heartbeat on two bare boards. Production firmware has not been flashed. No sensor, storage, power, wearable or driving gate is qualified. See [first-leg checks](HARDWARE_FIRST_TEST.md).
 
 The public-release pass covers 17 regression tests. New cases exercise a torn event tail and closed logs with missing or empty sensor streams. The desktop test switches between logger and camera timelines, processes both, and compares every camera-aligned LVZ member with the reference.
 

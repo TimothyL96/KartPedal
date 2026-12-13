@@ -1,6 +1,8 @@
 # 🔧 First leg on the bench
 
-**First success:** the bare XIAO reports its intended side and `golden PASS` over USB, and its 3V3 rail measures about 3.3 V. Set the second leg and both cells aside. Gates below are targets for the delivered parts. No physical gate has passed.
+**Progress · 13 December 2026.** Both bare boards passed diagnostic USB flash and heartbeat only. This does not verify the production image, side assignment, BOOT, LED marker timing, codec self-check or 3V3 rail. Resume with outstanding G0 checks and one bare board on USB. Keep both cells disconnected and the second board aside.
+
+**Next controller gate.** Verify BOOT and LED behaviour, the intended side, `golden PASS` and a measured rail around 3.3 V before progressing to sensor tests.
 
 ## 1 · Receive and prepare (G0)
 
