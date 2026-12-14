@@ -62,7 +62,7 @@ class SensorFit:
         host=rows['us'].astype(float);tick=rows['tick'].astype(float)
         tick+=WRAP*np.rint(((host-self.my)/self.scale+self.mx-tick)/WRAP)
         us=(tick-self.mx)*self.scale+self.my
-        ok=(np.abs(host-us)<12000)&(host>=self.first-10000)&(host<=self.last_t+10000)&(self.err<=3000)
+        ok=(rows['tick']<WRAP)&(np.abs(host-us)<12000)&(host>=self.first-10000)&(host<=self.last_t+10000)&(self.err<=3000)
         return np.where(ok,us,host)*1e-6,ok
     def report(self):
         return dict(anchors=self.n,us_per_tick=self.scale,max_residual_us=self.err,
@@ -140,7 +140,9 @@ class Samples:
         hi=np.clip(np.searchsorted(a[:,0],t,side='right'),1,len(a)-1);lo=hi-1
         ts=a[lo,0];dt=a[hi,0]-ts
         ok=(dt>0)&(dt<=.030)&(t>=ts)&(t<=a[hi,0])&(a[lo,9]==a[hi,9])&(a[hi,8]==a[lo,8]+1)
-        ok&=((a[lo,7].astype(int)&54)==0)&((a[hi,7].astype(int)&62)==0)
+        # Require the V18 fresh bit and reject uncertain, clipped or missing
+        # records. The first sample after a declared loss can begin a new run.
+        ok&=((a[lo,7].astype(int)&55)==1)&((a[hi,7].astype(int)&63)==1)
         values=a[lo,1:7]+((t-ts)/np.maximum(dt,1e-9))[:,None]*(a[hi,1:7]-a[lo,1:7])
         self.pending=a[max(0,lo[-1]-1):].copy()
         return values,ok
@@ -152,10 +154,14 @@ def calibration(folder,meta,fits,windows):
     t=np.arange(s0,h1,.01);profile={}
     for name in ('shin','shoe'):
         a,valid=Samples(folder,name,fits,meta['config'][name]).grid(t)
+        # Lever fitting integrates through the whole span. Never integrate an
+        # interpolated value from a lost packet or a different reset epoch.
+        if not valid.all():
+            raise ValueError(f"Calibration crosses a gap on {name}. Select an uninterrupted sequence")
         still=(t>=s0)&(t<s1)&valid;hinge=(t>=h0)&(t<h1)&valid;positive=(t>=p0)&(t<p1)&valid
         if still.sum()<100 or hinge.sum()<100 or positive.sum()<8:raise ValueError("Insufficient valid calibration frames")
         bias=a[still,3:].mean(axis=0);noise=np.linalg.norm(a[still,3:]-bias,axis=1)
-        if np.percentile(noise,95)>np.deg2rad(2) or abs(np.linalg.norm(a[still,:3].mean(axis=0))-1)>.08:
+        if np.linalg.norm(bias)>np.deg2rad(5) or np.percentile(noise,95)>np.deg2rad(2) or abs(np.linalg.norm(a[still,:3].mean(axis=0))-1)>.08:
             raise ValueError("Stationary calibration was moving or gravity was unreliable")
         w=a[hinge,3:]-bias
         _,sv,vt=np.linalg.svd(w,full_matrices=False);y=vt[0]
@@ -280,25 +286,46 @@ class Detector:
             self.phase=not self.phase;cross=self.cross;self.cross=None
             return ('onset' if self.phase else 'return',cross,t)
 
-def process(folder,settings,out,duration,profile=None,event_writer=None,*,sensor_fits=None):
+def validate_configuration(meta):
+    # The hinge calibration and 100 Hz grid are qualified only for the V18
+    # capture configuration. A positive but incorrect full scale is dangerous.
+    for name in ('shoe', 'shin'):
+        cfg = meta['config'][name]
+        expected = dict(accel_range_g=16, gyro_range_dps=2000, raw_axes=['x','y','z'],
+                        accel_odr_hz=100, gyro_odr_hz=100, filter='normal')
+        if any(cfg.get(k) != v for k,v in expected.items()):
+            raise ValueError(f"Unsupported {name} axes, range, filter or sample rate. Check V18 metadata")
+
+
+def process(folder,settings,out,duration,profile=None,event_writer=None,*,sensor_fits=None,prepared_timing=None,cancel=None):
     folder=Path(folder);meta=json.loads((folder/'meta.json').read_text())
+    validate_configuration(meta)
     qc=json.loads((folder/'qc.json').read_text())
     if qc['issues']: raise ValueError("Integrity review required: "+'; '.join(qc['issues']))
-    fits,clock=timing(folder,settings.get('markers',{}),settings.get('device_bounds'),settings.get('independent',False))
+    fits,clock=prepared_timing or timing(folder,settings.get('markers',{}),settings.get('device_bounds'),settings.get('independent',False))
     if sensor_fits is not None:sensor_fits.update(fits)
     if not clock['withheld'] and not settings.get('device_bounds'):raise ValueError("An independent check marker is required for a camera-aligned export")
     if profile:
         if (profile['device'],profile['side'],profile['config'])!=(meta['device_id'],meta['side'],meta['config']):
             raise ValueError("Calibration belongs to a different device, side or IMU configuration")
+        if settings.get('refit') or settings.get('mount_id') != profile.get('mount_id'):
+            raise ValueError("Mount changed. Remove the profile and repeat neutral and common rocking")
+        if settings.get('require_mount') and not str(settings.get('mount_id') or '').strip():
+            raise ValueError("Saved orientation requires a matching mount ID. Repeat full calibration for legacy profiles")
         profile={n:dict(v) for n,v in profile['calibration'].items()}
         lo,hi=settings['windows'][:2]
         if not 1<=hi-lo<=60:raise ValueError("Select 1–60 seconds of fresh stationary neutral data")
         for n,p in profile.items():
             a,good=Samples(folder,n,fits,meta['config'][n]).grid(np.arange(lo,hi,.01))
             w=a[good,3:];g=a[good,:3].mean(axis=0) if good.any() else np.zeros(3)
-            if len(w)<100 or np.percentile(np.linalg.norm(w-w.mean(axis=0),axis=1),95)>np.deg2rad(2):
+            if not good.all() or len(w)<100 or np.linalg.norm(w.mean(axis=0))>np.deg2rad(5) or np.percentile(np.linalg.norm(w-w.mean(axis=0),axis=1),95)>np.deg2rad(2):
                 raise ValueError("Stationary bias failed. Hold the neutral pose and select the interval again.")
-            z=np.array(p['frame'])[2]
+            frame=np.asarray(p['frame'],float)
+            lever=np.asarray(p.get('pivot_m',[0.,0.,0.]),float)
+            if (frame.shape!=(3,3) or not np.allclose(frame@frame.T,np.eye(3),atol=1e-6)
+                    or np.linalg.det(frame)<.999 or lever.shape!=(3,) or not np.linalg.norm(lever)<.5):
+                raise ValueError("Invalid saved orientation or pivot. Repeat full calibration")
+            z=frame[2]
             if np.dot(g,z)<.96 or abs(np.linalg.norm(g)-1)>.08:raise ValueError("Neutral pose changed. Recalibrate the mount.")
             p['bias']=w.mean(axis=0).tolist()
             local=np.asarray(p['frame'])@g
@@ -312,6 +339,7 @@ def process(folder,settings,out,duration,profile=None,event_writer=None,*,sensor
     previous={n:(np.zeros(3),False) for n in sources}
     with Path(out).open('wb') as f:
         for first in range(0,int(round(duration*100)),1000):
+            if cancel is not None and cancel.is_set():raise InterruptedError("Processing cancelled")
             t=np.arange(first,min(first+1000,int(round(duration*100))))/100
             local=from_source(t,clock);data={};ok=(local>=clock['low'])&(local<=clock['high'])
             for n,source in sources.items():

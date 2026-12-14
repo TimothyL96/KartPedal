@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from engine import AXES, clock_fit, to_source
+from engine import AXES
+from synchronization import checked_alignment
 from markers import logged_edges
 
 VERSION = 'kartpedal/1'
@@ -37,7 +38,7 @@ def read(root):
     return m
 
 
-def native(folder, dest, meta, calibration, origin, gaps, fits):
+def native(folder, dest, meta, calibration, origin, gaps, fits, cancel=None):
     previous = {}
     for path in sorted(folder.glob('imu_*_e*.bin')):
         _, name, number = path.stem.split('_')
@@ -49,6 +50,7 @@ def native(folder, dest, meta, calibration, origin, gaps, fits):
             out.write('epoch,seq,tick24,mcu_us,elapsed_s,flags,clock_valid,ax,ay,az,gx,gy,gz,x_g,y_g,z_g,x_dps,y_dps,z_dps\n')
             src.seek(48)
             while len(rows := np.fromfile(src, AXES, 4096)):
+                if cancel is not None and cancel.is_set():raise InterruptedError("Processing cancelled")
                 t, ok = fit.seconds(rows) if fit else (rows['us']/1e6, np.zeros(len(rows), bool))
                 a = rows['axes'].astype(float)
                 a[:, :3] = a[:, :3] @ frame.T * (cfg['accel_range_g']/32768)
@@ -62,37 +64,23 @@ def native(folder, dest, meta, calibration, origin, gaps, fits):
                         gaps.writerow([name, epoch, prior[2], us, 'epoch', None])
                     elif seq != (expected := prior[1]+1 if prior else 0):
                         gaps.writerow([name, epoch, prior[2] if prior else None, us, 'sequence', seq-expected])
+                    elif flags & 8:
+                        gaps.writerow([name, epoch, prior[2] if prior else None, us, 'flagged', None])
+                    elif prior and us-prior[2]>30000:
+                        gaps.writerow([name, epoch, prior[2], us, 'timing', None])
                     previous[name] = epoch, seq, us
                     out.write(('%d,%d,%d,%d,%.9f,%d,%d,' + '%d,'*6 + '%.9g,'*5 + '%.9g\n') %
                               (epoch, seq, tick, us, seconds, flags, good, *counts, *axes))
 
 
 def alignment(edges, settings, sensors, reference):
-    markers = settings.get('markers', {})
     try:
-        resolution = float(settings.get('marker_resolution_s', 0))
-        if not reference or not 0 < resolution <= .05 or len(edges) != len(dict(edges)):
-            return None
-        times = dict(edges)
-        pairs = [(times[k], float(v['pts']), v['role']) for k,v in markers.items()]
-        fit = clock_fit(pairs)
-        if not fit['withheld'] or len(set(x for x,_,_ in pairs)) != len(pairs):
-            return None
-        if not sensors or any(c['check_residual_us'] is None for c in sensors.values()):
-            return None
-        uncertainty = resolution + fit['residual_ms']/1000 + max(
-            c['uncertainty_us'] for c in sensors.values())/1e6 + .005
-        if uncertainty > .05:
-            return None
-        return dict(fit, reference=reference, resolution_s=resolution,
-                    offset_s=to_source(0, fit), drift_ppm=(fit['slope']-1)*1e6,
-                    residuals_s={k:to_source(times[k],fit)-float(v['pts']) for k,v in markers.items()},
-                    uncertainty_s=uncertainty)
-    except (KeyError, ValueError, TypeError):
+        return checked_alignment(edges, settings, sensors, reference)
+    except (ValueError, KeyError, TypeError):
         return None
 
 
-def leg(root, side, folder, reference, settings, result, binary, fits):
+def leg(root, side, folder, reference, settings, result, binary, fits, *, cancel=None):
     dest = root/side
     dest.mkdir(parents=True)
     meta = json.loads((folder/'meta.json').read_text())
@@ -101,24 +89,27 @@ def leg(root, side, folder, reference, settings, result, binary, fits):
     put(dest/'calibration.json', dict(version=1, orientation_reused=bool(settings.get('profile')),
         neutral_deg={k:p.get('neutral_deg',0.) for k,p in result['calibration'].items()}, device=result['device'], side=side,
         config=meta['config'], windows_mcu_s=settings['windows'], sensors=result['calibration'],
-        assignment=settings.get('assignment'), geometry=settings.get('geometry'),
+        window_evidence=settings.get('window_evidence'), mount_id=settings.get('mount_id'),
+        refit=bool(settings.get('refit')), assignment=settings.get('assignment'), geometry=settings.get('geometry'),
         action_window_s=settings.get('action_window_s'), thresholds=settings.get('event_thresholds', [3,1.5,.04])))
     with (dest/'gaps.csv').open('w', newline='') as f:
         gaps = csv.writer(f)
         gaps.writerow(['sensor','epoch','before_us','after_us','reason','lost'])
-        native(folder, dest, meta, result['calibration'], origin, gaps, fits)
+        native(folder, dest, meta, result['calibration'], origin, gaps, fits, cancel)
     with (folder/'events.jsonl').open() as src, (dest/'anchors.jsonl').open('w') as out:
         for line in src:
             if json.loads(line)['type'] in ('anchor','marker'):
                 out.write(line)
-    fit = alignment(logged_edges(folder), settings, result['sensor_clocks'], reference)
+    fit = result['alignment']
     put(dest/'clocks.json', dict(origin_mcu_s=origin, sensors=result['sensor_clocks'],
+        issue=result['sync_issue'], camera_evidence=settings.get('camera_evidence', []),
         markers=settings.get('markers', {}), source=settings.get('marker_source','observed LED rises'),
         marker_resolution_s=settings.get('marker_resolution_s'), alignment=fit))
     with binary.open('rb') as src, (dest/'motion.csv').open('w', newline='') as out:
         out.write('elapsed_s,angle_deg,rate_deg_s,valid,reason,confidence\n')
         i = 0
         while len(block := np.fromfile(src, '<f4', 30000)):
+            if cancel is not None and cancel.is_set():raise InterruptedError("Processing cancelled")
             for angle, rate, reason in block.reshape(-1,3).tolist():
                 values = f'{angle:.9g},{rate:.9g},1,valid,estimated' if not reason else f',,0,{REASONS[int(reason)]},none'
                 out.write(f'{i/100:.2f},{values}\n')
@@ -145,6 +136,8 @@ def publish(root, job, legs, states):
     hashes = {p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}
     put(root/'manifest.json', dict(schema=VERSION, processor='v18.exchange.1', firmware_format='V18',
         session_id=job.get('session_id') or '+'.join(v['boot'] for v in legs.values()),
-        reference=job.get('reference'), synthetic=bool(job.get('synthetic')) or
+        reference=job.get('reference'), reference_kind=job.get('reference_kind'), synthetic=bool(job.get('synthetic')) or
         any(v['device'].startswith('synthetic-') for v in legs.values()),
         units=UNITS, motion_hz=100, legs=legs, sha256=hashes))
+    from package_check import validate
+    validate(root)

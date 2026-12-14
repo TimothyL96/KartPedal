@@ -48,12 +48,16 @@ def detect(dest, settings, alignment, origin, samples):
     geometry = settings.get('geometry')
     qualified = role in ('throttle','brake') and isinstance(geometry,dict) and (
         geometry.get('positive_verified') is True and geometry.get('mount_checked') is True
-        and geometry.get('cycles',0) >= 3 and geometry.get('evidence'))
+        and type(geometry.get('cycles')) is int and geometry['cycles'] >= 3
+        and isinstance(geometry.get('evidence'),str) and geometry['evidence'].strip())
     window = settings.get('action_window_s', [])
-    qualified = bool(qualified and len(window)==2 and 0 <= window[0] < window[1])
+    qualified = bool(qualified and isinstance(window, (list,tuple)) and len(window)==2
+                     and all(type(v) in (int,float) for v in window)
+                     and 0 <= window[0] < window[1] < float('inf'))
     detector = Excursion(*settings.get('event_thresholds',[3.,1.5,.04]))
     intervals = []
     state = start = last = None
+    was_supported = False
 
     def close():
         if state is not None and last-start >= detector.dwell:
@@ -69,14 +73,18 @@ def detect(dest, settings, alignment, origin, samples):
         for t,angle in samples:
             if qualified and not window[0] <= t <= window[1]:
                 angle = float('nan')
+            supported = bool(alignment and alignment['low'] <= origin+t <= alignment['high'])
+            if supported != was_supported:
+                # A reversal or dwell cannot inherit state across a clock boundary.
+                detector.feed(t, float('nan'))
+                was_supported = supported
             event = detector.feed(t, angle)
-            supported = alignment and alignment['low'] <= origin+t <= alignment['high']
             if event:
                 kind, crossing, confirmed = event
                 mapped = supported and origin+crossing >= alignment['low']
-                w.writerow([kind,crossing,confirmed,label(role,kind) if qualified else '',
+                w.writerow([kind,crossing,confirmed,label(role,kind) if qualified and mapped else '',
                             'positive' if kind in ('onset','reapply') else 'negative',angle,
-                            'candidate' if qualified else 'motion_only',1,
+                            'candidate' if qualified and mapped else 'motion_only',1,
                             alignment['uncertainty_s'] if mapped else ''])
             new = None
             if supported and qualified and detector.phase is not None:
