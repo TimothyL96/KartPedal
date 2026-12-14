@@ -61,6 +61,16 @@ class PackageCheck(unittest.TestCase):
         self.replace(name,clocks)
         self.assertTrue(validate(self.folder)['synthetic'])
 
+    def test_missing_logged_fall(self):
+        self.copy()
+        name = 'R/anchors.jsonl'
+        lines = (self.folder/name).read_text().splitlines(keepends=True)
+        for edge in ('fall', 'rise'):
+            with self.subTest(missing=edge):
+                self.replace(name, ''.join(line for line in lines if json.loads(line).get('edge') != edge))
+                with self.assertRaisesRegex(ValueError, 'fall'):
+                    validate(self.folder)
+
     def test_wrong_origin(self):
         self.copy('local')
         name = 'R/clocks.json'

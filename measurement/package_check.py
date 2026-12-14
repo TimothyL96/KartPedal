@@ -9,6 +9,8 @@ from pathlib import Path
 import actions
 import exchange
 from engine import from_source, validate_configuration
+from markers import read_edges
+from synchronization import check_camera_origin
 
 HEADERS = {
     'intervals.csv': 'candidate,reference_start_s,reference_end_s',
@@ -31,18 +33,51 @@ def table(path, key=None):
         yield from stream
 
 
+def check_camera(clocks, kind):
+    """Check frame evidence without assuming constant cadence or opening original media."""
+    chapters = clocks.get('camera_evidence', [])
+    markers = clocks['markers'].values()
+    if not chapters:
+        require(not any('chapter' in m for m in markers), 'Missing camera chapter evidence')
+        return
+    require(kind == 'camera', 'Wrong clock for camera observations')
+    seen = set()
+    end = None
+    for c in chapters:
+        offset, period = c['offset_s'], c['frame_period_s']
+        require(re.fullmatch('[0-9a-f]{64}', c['sha256']) and c['sha256'] not in seen
+                and type(c['frames']) is int and c['frames'] >= 2
+                and math.isfinite(offset) and (end is None or abs(offset-end) <= .001)
+                and 0 < period <= c['max_frame_interval_s'] <= max(.05, 3*period)
+                and c['first_pts'] < c['last_pts']
+                and abs(c['duration'] - (c['last_pts']-c['first_pts']+period)) <= 1e-8,
+                'Invalid or discontinuous camera chapter')
+        seen.add(c['sha256'])
+        end = offset + c['duration']
+    previous = (-1, -1)
+    for m in sorted(markers, key=lambda m: m['pts']):
+        index, frame = m['chapter'], m['frame']
+        require(type(index) is int and 0 <= index < len(chapters), 'Unknown camera chapter')
+        c = chapters[index]
+        require(type(frame) is int and 0 < frame < c['frames'] and (index, frame) > previous
+                and 0 < m['resolution_s'] <= c['max_frame_interval_s'] + 1e-8
+                and c['first_pts'] < m['source_pts_s'] <= c['last_pts'] + 1e-8
+                and abs(m['source_pts_s'] - c['first_pts'] - m['elapsed_s']) <= 1e-8
+                and abs(m['elapsed_s'] + c['offset_s'] - m['pts']) <= 1e-8,
+                'Inconsistent camera frame or presentation timestamp')
+        previous = index, frame
+    require(clocks['marker_resolution_s'] == max(m['resolution_s'] for m in markers),
+            'Incorrect camera marker resolution')
+
+
 def check_fit(folder, clocks, reference):
     """Reproduce the producer fit for verification without changing any timestamps."""
     fit = clocks['alignment']
     if fit is None:
         return
     require(reference and fit['reference'] == reference, 'Missing or mismatched reference ID')
-    edges = []
     with (folder/'anchors.jsonl').open(encoding='utf8') as stream:
-        for line in stream:
-            event = json.loads(line)
-            if event['type'] == 'marker' and event['edge'] == 'rise':
-                edges.append((str(event['marker_id']), event['t_us']/1e6))
+        edges = read_edges(stream, require_complete=True)
     sensors = clocks['sensors']
     require(all(0 <= s['max_residual_us'] <= s['uncertainty_us'] and
                 s['low_us'] < s['check_mcu_us'] < s['high_us'] for s in sensors.values()),
@@ -143,6 +178,7 @@ def _validate(root):
     boots = set()
     require(m['firmware_format'] == 'V18' and m['processor'], 'Missing processor or firmware provenance')
     aligned = []
+    camera = []
     for side, leg in legs.items():
         folder = root / side
         require(leg['boot'] and leg['boot'].casefold() not in boots and leg['clock_id'] == side+'/'+leg['boot'],
@@ -158,6 +194,11 @@ def _validate(root):
         require(leg['calibration_id'] == m['sha256'][side+'/calibration.json'] and
                 (cal['device'], cal['side']) == (leg['device'], side), 'Calibration identity mismatch')
         check_fit(folder, clocks, m.get('reference'))
+        if clocks['alignment']:
+            check_camera(clocks, m.get('reference_kind'))
+            if clocks.get('camera_evidence'):
+                check_camera_origin(camera, clocks['camera_evidence'])
+                camera = clocks['camera_evidence']
         check_calibration(cal, clocks)
         qc = quality['integrity']
         require(not qc['issues'] and {s['stream'] for s in qc['streams'] if s['count']} == {'shoe','shin'},

@@ -11,7 +11,8 @@ KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motio
 - Scan complete boot folders. Verify journal extents and CRC before inspecting marker IDs. A path identifies the source, while side and boot identity come from the recording. Require driver confirmation of a shared stint. Reboot or refit starts a separate job.
 - Persist settings privately with outing-relative paths and per-source SHA-256, including selected camera and calibration files. These settings have their own version. They are outside the exchange. Reopening old settings establishes a new baseline from available originals and cannot prove their previous contents.
 - Recheck fingerprints and destination before export, stage on the destination volume, [validate](../measurement/package_check.py) the complete package, recheck sources, then rename. Desktop review retains a temporary run until the driver accepts it. Cancellation and failed verification leave the destination unpublished.
-- Verification checks inventory, hashes, schema, units, native stream dimensions, calibration binding, grid, masks, counts, alignment and event support. Checksums detect changes relative to the manifest. They cannot authenticate a recording or certify the physical fit.
+- Verification checks inventory, hashes, schema, units, native stream dimensions, calibration binding, grid, masks, counts, alignment and event support. For aligned legs the verifier checks complete logged LED pulses using the same duration bounds as ingestion. When frame observations are present, it also checks chapter continuity, frame order and bounds, source and elapsed timestamps, observation resolution and the shared camera origin. It cannot identify the actual first-lit frame without reviewing the original footage. Local-only legs need no camera evidence.
+- Checksums detect changes relative to the manifest. They cannot authenticate a recording or certify the physical fit.
 
 ## Standalone exchange v1
 

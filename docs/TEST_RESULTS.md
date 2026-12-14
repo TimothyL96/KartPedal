@@ -137,3 +137,9 @@ The reader changes in `53ed62b` and `2b5144e` and direct intake in `4747c88` pas
 | Direct SD import | Separate copied boots, local one-leg publication, missing evidence, source changes, interrupted copy, cleanup and retry went through the sibling CLI. The browser test substituted the native folder picker. The standalone import still works without a processor. |
 
 See the [desk workflow](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md#prepare-copied-logger-recordings). No field timing, driver technique or actual production video was qualified.
+
+## Exchange evidence review · 15 December 2026
+
+Recomputed checksums previously allowed an aligned package to pass with missing pulse edges or contradictory frame metadata. Verification now pairs logged rises and falls and checks camera evidence against the chapter and reference clocks. The negative tests cover a missing rise or fall, an invalid chapter or frame, inconsistent source and elapsed timestamps, and a changed observation resolution. These checks apply to aligned legs. A failed optional fit can still leave usable local motion.
+
+The project suite passed 42 tests, the disposable legacy run passed 17, and Karting 7 passed 100 with the bridge, browser and fresh producer package enabled. All 20 files in the generated dual-leg example matched the earlier release byte for byte. An older v1 example and a synthetic camera detection export also verified. No physical recording or device was used.

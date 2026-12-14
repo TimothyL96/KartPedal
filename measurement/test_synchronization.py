@@ -12,6 +12,8 @@ import numpy as np
 from engine import timing, to_source, validate_configuration, Samples
 from markers import logged_edges
 from pipeline import HERE, digest, run
+from package_check import validate
+from exchange import put
 from synchronization import checked_alignment, observations, check_camera_origin
 from test_exchange import SOURCE, rows
 from video import index_clip
@@ -60,6 +62,24 @@ class SyncReview(unittest.TestCase):
         self.job = load(folder/'settings.json')
         self.export('reopen')
         self.assertEqual(digest(folder/'R-motion.f32'), digest(self.root/'reopen/R-motion.f32'))
+
+    def test_rehashed_camera_evidence(self):
+        self.leg['chapters'] = [dict(file=str(self.video), frames=dict(start=14, check=3687, end=7155))]
+        self.export('camera')
+        root = self.root/'camera/exchange'
+        manifest = load(root/'manifest.json')
+        path = root/'R/clocks.json'
+        original = path.read_bytes()
+        for field, value in [('source_pts_s', 74), ('frame', 7200), ('chapter', -1),
+                             ('resolution_s', .04), ('elapsed_s', 71)]:
+            with self.subTest(field=field):
+                data = json.loads(original)
+                data['markers']['check'][field] = value
+                put(path, data)
+                manifest['sha256']['R/clocks.json'] = digest(path)
+                put(root/'manifest.json', manifest)
+                with self.assertRaisesRegex(ValueError, 'camera'):
+                    validate(root)
 
     def test_split_original_and_camera_stop(self):
         chapters = []

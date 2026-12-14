@@ -5,24 +5,42 @@ import cv2
 
 def logged_edges(folder, *, require_complete=False):
     with (folder/'events.jsonl').open(encoding='utf8') as f:
-        result=[];falls={}
-        for line in f:
-            e=json.loads(line)
-            if not isinstance(e,dict):
-                raise ValueError('Expected an event object in events.jsonl')
-            if e.get('type')=='marker' and e.get('edge')=='rise':
-                if not isinstance(e.get('t_us'),int) or not isinstance(e.get('marker_id'),(str,int)):
-                    raise ValueError('LED marker is missing its timestamp or ID')
-                result.append((str(e['marker_id']),e['t_us']/1e6))
-            if require_complete and e.get('type')=='marker' and e.get('edge')=='fall':
-                key=str(e['marker_id'])
-                if key in falls:raise ValueError("Repeated LED fall. Inspect marker IDs")
-                falls[key]=e['t_us']/1e6
-        if require_complete:
-            for key,t in result:
-                if key not in falls or not .57<=falls[key]-t<=.84:
-                    raise ValueError(f"Missing or unreliable logged fall for marker {key}")
-        return result
+        return read_edges(f, require_complete=require_complete)
+
+
+def read_edges(lines, *, require_complete):
+    """Read the same logged pulses from a verified journal or v1 anchors."""
+    rises, falls = [], {}
+    for line in lines:
+        event = json.loads(line)
+        if not isinstance(event, dict):
+            raise ValueError('Expected an event object in the marker log')
+        if event.get('type') != 'marker':
+            continue
+        edge = event.get('edge')
+        if not require_complete and edge != 'rise':
+            continue
+        if (type(event.get('t_us')) is not int or event['t_us'] < 0
+                or type(event.get('marker_id')) not in (str, int)):
+            raise ValueError('LED marker is missing its timestamp or ID')
+        key, seconds = str(event['marker_id']), event['t_us'] / 1e6
+        if edge == 'rise':
+            rises.append((key, seconds))
+        elif edge == 'fall':
+            if key in falls:
+                raise ValueError('Repeated LED fall. Inspect marker IDs')
+            falls[key] = seconds
+        else:
+            raise ValueError('Unrecognized LED edge. Inspect marker log')
+    if require_complete:
+        for key, t in rises:
+            if key not in falls or not .57 <= falls.pop(key) - t <= .84:
+                raise ValueError(f'Missing or unreliable logged fall for marker {key}')
+        if falls:
+            raise ValueError('LED fall without a corresponding rise. Inspect marker IDs')
+    return rises
+
+
 def detect(clip,frame_index,roi,ids,*,minimum=3,cancel=None):
     if not isinstance(ids,(tuple,list)) or len(set(map(str,ids))) != len(ids):
         raise ValueError('Select distinct LED marker IDs in observed order')
