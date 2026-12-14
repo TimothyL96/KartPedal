@@ -62,3 +62,18 @@ $run = "measurement/user-data/exports/endurance-$(Get-Date -Format yyyyMMdd-HHmm
 ~~~
 
 Windows installation, project-local compiler provisioning with the core already present, build, port listing, QC, processing, overlay rendering, accuracy and benchmark commands ran on this PC. Upload and serial diagnostics require a connected XIAO and were deliberately left for arrival. [Older integration evidence](../measurement/evidence/RESULTS.md) · [Home](../README.md)
+
+## Exchange v1 software checks · 14 December 2026
+
+Run `python -B -m unittest discover -s measurement -p "test_*.py"` in the project environment. The synthetic outing scorer uses independent truth in seconds 30–142 and matches the nearest unused same-class crossing within 100 ms. Drift is last minus first signed error. Each class below had precision 100%, zero false positives and one miss around lost data. Invalid coverage was 0.82% on L and 1.56% on R.
+
+| Candidate | Recall % | Bias ms | Absolute p95 ms | Drift ms |
+|---|---:|---:|---:|---:|
+| Brake onset | 96.43 | 4.20 | 8.07 | 1.70 |
+| Brake release | 96.30 | -0.01 | 0.69 | 0.96 |
+| Brake neutral | 96.30 | -6.65 | 11.90 | -2.96 |
+| Throttle return | 96.77 | -3.79 | 8.01 | 8.24 |
+| Lift | 96.67 | -0.14 | 0.82 | -0.18 |
+| Throttle neutral | 96.67 | 5.64 | 11.40 | -14.97 |
+
+Separate ideal angle test, 20 repeats of 0→12→6→10→0°. Reapplication precision and recall 100%, zero misses, false positives and invalid coverage, bias, p95 and drift effectively zero at grid-aligned crossings. This tests detector logic only. Joint intervals are checked for gap exclusion. No physical class has passed acceptance.

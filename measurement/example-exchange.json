@@ -27,7 +27,18 @@
         4.949776,
         5.219761
       ],
-      "marker_resolution_s": 0.02
+      "marker_resolution_s": 0.02,
+      "assignment": "brake",
+      "action_window_s": [
+        18,
+        142
+      ],
+      "geometry": {
+        "positive_verified": true,
+        "mount_checked": true,
+        "cycles": 4,
+        "evidence": "synthetic articulated motion"
+      }
     },
     "R": {
       "directory": "artifacts/outing/R",
@@ -53,7 +64,18 @@
         5.550278,
         5.820296
       ],
-      "marker_resolution_s": 0.02
+      "marker_resolution_s": 0.02,
+      "assignment": "throttle",
+      "action_window_s": [
+        18,
+        142
+      ],
+      "geometry": {
+        "positive_verified": true,
+        "mount_checked": true,
+        "cycles": 4,
+        "evidence": "synthetic articulated motion"
+      }
     }
   }
 }

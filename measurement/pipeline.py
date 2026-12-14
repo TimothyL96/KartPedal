@@ -33,7 +33,7 @@ def verify_raw(source,stage):
     if not (stage/'qc.json').exists():raise ValueError("Decoder could not open this session: "+proc.stderr[-650:])
     return json.loads((stage/'qc.json').read_text())
 def run(job,base,destination,notify=print, *, standalone=False):
-    packages={}
+    packages={};states={}
     if standalone:
         import exchange
         job=dict(job,video=None,gps=None,device_only=False)
@@ -106,7 +106,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
             r['integrity']=qc;r['calibration_id']=digest(out/(s+'-profile.json'));quality[s]=r
             if standalone:
                 tick=time.perf_counter()
-                entry=exchange.leg(out/'exchange',s,stage,job.get('reference'),settings,r,motion[s],out/(s+'-events.json'))
+                entry,states[s]=exchange.leg(out/'exchange',s,stage,job.get('reference'),settings,r,motion[s])
                 entry['sources']={Path(k).name:v for k,v in sources.items() if Path(k).parent==src}
                 packages[s]=entry
                 stages[s+'_tables_s']=time.perf_counter()-tick
@@ -118,7 +118,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
                 rows=sum(1 for _ in records(gps,job['gps']['unit']))
                 warnings.append(f'{rows} GPS rows imported separately. Add independent crossing anchors to export synchronized GPS.')
         if standalone:
-            exchange.publish(out/'exchange',job,packages)
+            exchange.publish(out/'exchange',job,packages,states)
             gps_quality=None
         else:
             notify('Writing native-rate LVZ and quality results')

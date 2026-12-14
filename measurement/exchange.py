@@ -1,5 +1,6 @@
 """Portable v1 tables. Times on disk stay in the originating logger domain."""
 import csv
+import actions
 import hashlib
 import json
 from pathlib import Path
@@ -92,7 +93,7 @@ def alignment(edges, settings, sensors, reference):
         return None
 
 
-def leg(root, side, folder, reference, settings, result, binary, events):
+def leg(root, side, folder, reference, settings, result, binary):
     dest = root/side
     dest.mkdir(parents=True)
     meta = json.loads((folder/'meta.json').read_text())
@@ -101,7 +102,8 @@ def leg(root, side, folder, reference, settings, result, binary, events):
     put(dest/'calibration.json', dict(version=1, orientation_reused=bool(settings.get('profile')),
         neutral_deg={k:p.get('neutral_deg',0.) for k,p in result['calibration'].items()}, device=result['device'], side=side,
         config=meta['config'], windows_mcu_s=settings['windows'], sensors=result['calibration'],
-        thresholds=settings.get('event_thresholds', [3,1.5,.04])))
+        assignment=settings.get('assignment'), geometry=settings.get('geometry'),
+        action_window_s=settings.get('action_window_s'), thresholds=settings.get('event_thresholds', [3,1.5,.04])))
     with (dest/'gaps.csv').open('w', newline='') as f:
         gaps = csv.writer(f)
         gaps.writerow(['sensor','epoch','before_us','after_us','reason','lost'])
@@ -121,18 +123,27 @@ def leg(root, side, folder, reference, settings, result, binary, events):
                 values = f'{angle:.9g},{rate:.9g},1,valid,estimated' if not reason else f',,0,{REASONS[int(reason)]},none'
                 out.write(f'{i/100:.2f},{values}\n')
                 i += 1
-    with (dest/'events.csv').open('w', newline='') as out:
-        w = csv.writer(out)
-        w.writerow(['kind','crossing_s','confirmed_s'])
-        for e in json.loads(events.read_text()):
-            w.writerow([e['kind'], e['crossing_s'], e['confirmed_s']])
+    def samples():
+        with binary.open('rb') as src:
+            index = 0
+            while len(block := np.fromfile(src, '<f4', 30000)):
+                for angle in block[::3].tolist():
+                    yield index/100, angle
+                    index += 1
+    fit = json.loads((dest/'clocks.json').read_text())['alignment']
+    states = actions.detect(dest, settings, fit, origin, samples())
     return dict(device=result['device'], boot=result['boot'], clock_id=side+'/'+result['boot'],
                 firmware_sha256=meta.get('firmware_sha256'), calibration_id=sha(dest/'calibration.json'),
-                rows=i)
+                rows=i), states
 
 
-def publish(root, job, legs):
+def publish(root, job, legs, states):
+    with (root/'intervals.csv').open('w', newline='') as out:
+        w = csv.writer(out)
+        w.writerow(['candidate','reference_start_s','reference_end_s'])
+        if len(states)==2:
+            w.writerows(actions.joint(states['L'], states['R']))
     hashes = {p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}
     put(root/'manifest.json', dict(schema=VERSION, processor='v18.exchange.1', firmware_format='V18',
         session_id=job.get('session_id') or '+'.join(v['boot'] for v in legs.values()),
-        synthetic=bool(job.get('synthetic')), units=UNITS, motion_hz=100, legs=legs, sha256=hashes))
+        reference=job.get('reference'), synthetic=bool(job.get('synthetic')), units=UNITS, motion_hz=100, legs=legs, sha256=hashes))
