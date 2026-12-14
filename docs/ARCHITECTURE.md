@@ -8,14 +8,16 @@ KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motio
 
 ## Proposed exchange v1 · pending implementation
 
-Use a directory of JSON and CSV tables. A consumer should need neither LapViz nor a firmware decoder. Keep source files immutable and available for reprocessing.
+Run `python measurement/pipeline.py measurement/example-exchange.json measurement/user-data/demo --exchange` with the project environment and Node. Use a fresh destination. Share only its `exchange/` directory. Without the flag the existing LVZ adapter runs. Copy the job and remove either leg for single-side processing. Paths resolve from the job. Supply logger-second calibration windows. Video, GPS and automatic LED detection are ignored in exchange mode.
+
+Read UTF-8 JSON and comma-separated tables with headers. Require `kartpedal/1`, declared units and matching SHA-256 digests (see `measurement/exchange.py`). The root manifest indexes L and/or R subdirectories. Within each, times are seconds from the first committed MCU sample unless marked MCU or raw. Clock ID is side/boot. Sensor clocks are keyed by stream and epoch. A missing table for a declared leg is an error. Native rows keep the V18 flags, original counts in acceleration then gyro XYZ order and calibrated hinge-frame components before pivot correction. When clock_valid is zero elapsed time falls back to MCU time for diagnosis only. Sensor configuration lives in calibration, observed rates in quality. Motion uses a separate 100 Hz grid. Estimated confidence is qualitative. Source hashes cover original SD data files. Firmware hash is as reported by the device, including synthetic placeholders. A consumer should need neither LapViz nor a firmware decoder. Keep source files immutable and available for reprocessing.
 
 | File | Required meaning |
 |---|---|
 | manifest.json | Schema version, session ID, synthetic flag, processor and firmware versions, source hashes, side, device and boot IDs, channel definitions, axes, units, configured and observed rates per stream |
-| clocks.json and anchors.csv | Clock IDs and origins, original paired times, fit/check role, source and resolution, offset, slope, valid interval, fit and independent residuals, uncertainty and alignment status |
+| clocks.json and anchors.jsonl | Clock IDs and origins, original paired times, fit/check role, source and resolution, offset, slope, valid interval, fit and independent residuals, uncertainty and alignment status |
 | calibration.json | Profile ID, device/configuration binding, mounting frame, bias, neutral, direction, geometry checks and processing thresholds |
-| samples/ | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and optional session time. Preserve native sample instants. A lightweight view may omit these tables if declared. |
+| imu_*_e*.csv | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and optional session time. Preserve native sample instants. |
 | motion.csv | Side, elapsed time and clock ID, signed excursion in degrees, rate in degrees/s, validity, reason, confidence and calibration reference. Declare the derived grid separately from sensor rates. |
 | events.csv | Side, kind, crossing and confirmation times, direction, magnitude, evidence, uncertainty, validity and confidence. Label inferred actions as candidates. |
 | quality.json and gaps.csv | Integrity, rates, loss, clipping, reacquisition, discarded intervals, epoch boundaries and timing limits |

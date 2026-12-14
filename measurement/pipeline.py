@@ -32,7 +32,11 @@ def verify_raw(source,stage):
     proc=subprocess.run(['node',str(HERE/'verify-stream.mjs'),str(source),str(stage)],capture_output=True,text=True,encoding='utf-8')
     if not (stage/'qc.json').exists():raise ValueError("Decoder could not open this session: "+proc.stderr[-650:])
     return json.loads((stage/'qc.json').read_text())
-def run(job,base,destination,notify=print):
+def run(job,base,destination,notify=print, *, standalone=False):
+    packages={}
+    if standalone:
+        import exchange
+        job=dict(job,video=None,gps=None,device_only=False)
     base=Path(base);dest=project_output(destination)
     if dest.exists():raise ValueError("Output already exists. Choose a new run name.")
     if not job.get('legs') or set(job['legs'])-{'L','R'}:raise ValueError("Import one or two SD recording folders")
@@ -47,9 +51,9 @@ def run(job,base,destination,notify=print):
             notify('Indexing original video presentation times');p=(base/job['video']).resolve()
             video=index_clip(p,out/'source-frames.csv');duration=video['duration'];sources[str(p)]=digest(p)
         device_only=bool(job.get('device_only'))
-        if device_only and (video or len(raw)!=1 or job.get('gps',{}).get('anchors')):
+        if device_only and (video or len(raw)!=1 or (job.get('gps') or {}).get('anchors')):
             raise ValueError("Logger-only export uses a single foot. Remove the video and GPS anchor pairs or select camera alignment.")
-        if not device_only and (duration is None or not math.isfinite(duration) or not 0<duration<=86400):raise ValueError("Select a video or enter a session duration up to 24 hours")
+        if not standalone and not device_only and (duration is None or not math.isfinite(duration) or not 0<duration<=86400):raise ValueError("Select a video or enter a session duration up to 24 hours")
         motion={};warnings=[]
         for s,settings in sorted(job['legs'].items()):
             src=raw[s];meta=json.loads((src/'meta.json').read_text(encoding='utf8'))
@@ -64,7 +68,7 @@ def run(job,base,destination,notify=print):
             notify(f'{s} • Fitting sensor clocks, calibrating and estimating ankle motion')
             tick=time.perf_counter();motion[s]=out/(s+'-motion.f32')
             effective=dict(settings)
-            if device_only:
+            if device_only or standalone:
                 streams=[row for row in qc['streams'] if row['count']]
                 if not streams:raise ValueError("SD contains no committed raw samples")
                 lo=min(row['first_us'] for row in streams)/1e6;hi=max(row['last_us'] for row in streams)/1e6
@@ -100,6 +104,12 @@ def run(job,base,destination,notify=print):
             save(out/(s+'-profile.json'),dict(device=r['device'],side=s,config=meta['config'],calibration=r['calibration']))
             r.pop('events')
             r['integrity']=qc;r['calibration_id']=digest(out/(s+'-profile.json'));quality[s]=r
+            if standalone:
+                tick=time.perf_counter()
+                entry=exchange.leg(out/'exchange',s,stage,settings,r,motion[s],out/(s+'-events.json'))
+                entry['sources']={Path(k).name:v for k,v in sources.items() if Path(k).parent==src}
+                packages[s]=entry
+                stages[s+'_tables_s']=time.perf_counter()-tick
         gps=None
         if job.get('gps') and job['gps'].get('file'):
             gps=(base/job['gps']['file']).resolve();sources[str(gps)]=digest(gps)
@@ -107,8 +117,12 @@ def run(job,base,destination,notify=print):
                 # Verify the import even if GPS cannot be merged.
                 rows=sum(1 for _ in records(gps,job['gps']['unit']))
                 warnings.append(f'{rows} GPS rows imported separately. Add independent crossing anchors to export synchronized GPS.')
-        notify('Writing native-rate LVZ and quality results')
-        gps_quality=export(out/'KartPedal.lvz',motion,n,job,gps,quality)
+        if standalone:
+            exchange.publish(out/'exchange',job,packages)
+            gps_quality=None
+        else:
+            notify('Writing native-rate LVZ and quality results')
+            gps_quality=export(out/'KartPedal.lvz',motion,n,job,gps,quality)
         save(out/'settings.json',dict(job,legs={s:dict(v,directory=str(raw[s]),**({'profile':str((base/v['profile']).resolve())} if v.get('profile') else {})) for s,v in job['legs'].items()},
             **({'video':str((base/job['video']).resolve())} if job.get('video') else {}),
             **({'gps':dict(job['gps'],file=str(gps))} if gps else {})))
@@ -117,8 +131,7 @@ def run(job,base,destination,notify=print):
                     quality_codes=['valid','missing or timing uncertain','reacquiring pose','off-axis motion'])
         save(out/'quality.json',report)
         out.rename(dest)
-    notify('Export ready • '+str(dest/'KartPedal.lvz'));return report
+    notify('Export ready • '+str(dest/('exchange' if standalone else 'KartPedal.lvz')));return report
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('settings',type=Path);p.add_argument('output',type=Path);a=p.parse_args()
-    run(json.loads(a.settings.read_text(encoding='utf8')),a.settings.resolve().parent,a.output,lambda v:print(v,flush=True))
-
+    p=argparse.ArgumentParser();p.add_argument('settings',type=Path);p.add_argument('output',type=Path);p.add_argument('--exchange',action='store_true');a=p.parse_args()
+    run(json.loads(a.settings.read_text(encoding='utf8')),a.settings.resolve().parent,a.output,lambda v:print(v,flush=True),standalone=a.exchange)

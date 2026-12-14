@@ -1,0 +1,59 @@
+{
+  "session_id": "demo",
+  "reference": "demo-source",
+  "synthetic": true,
+  "legs": {
+    "L": {
+      "directory": "artifacts/outing/L",
+      "markers": {
+        "start": {
+          "pts": 0.12,
+          "role": "fit"
+        },
+        "check": {
+          "pts": 73.54,
+          "role": "check"
+        },
+        "end": {
+          "pts": 142.9,
+          "role": "fit"
+        }
+      },
+      "windows": [
+        1.199978,
+        4.399806,
+        4.949776,
+        10.599471,
+        4.949776,
+        5.219761
+      ],
+      "marker_resolution_s": 0.02
+    },
+    "R": {
+      "directory": "artifacts/outing/R",
+      "markers": {
+        "start": {
+          "pts": 0.28,
+          "role": "fit"
+        },
+        "check": {
+          "pts": 73.74,
+          "role": "check"
+        },
+        "end": {
+          "pts": 143.1,
+          "role": "fit"
+        }
+      },
+      "windows": [
+        1.800027,
+        5.000241,
+        5.550278,
+        11.200657,
+        5.550278,
+        5.820296
+      ],
+      "marker_resolution_s": 0.02
+    }
+  }
+}
