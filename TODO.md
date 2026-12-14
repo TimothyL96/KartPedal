@@ -6,17 +6,9 @@ See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md
 
 [Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
 
-**Software sequence**  S04 → S05 → S06.
+**Software sequence**  S05 → S06.
 
 **Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
-
-## S04 · Desktop export and review
-
-The driver should see exactly what will reach the analysis desk before accepting an export.
-
-- [ ] Add **Export for Karting 7** alongside LVZ. Use the same validated job and exchange writer as the CLI. Show progress, cancellation, recovery, a fresh destination and **Open exchange folder**. Do not publish partial output. Keep standalone and optional LVZ workflows operational.
-- [ ] Present each side's integrity, valid coverage, losses, clipping, clock support, held-out residuals and uncertainty with clear next actions. Distinguish local only, motion only, aligned candidates, synthetic fixtures and rejected inputs. Verify that one failed side cannot create joint claims.
-- [ ] Exercise bench-only, one-leg, two-leg and incomplete outings. Check keyboard navigation, resizing and legibility. Self-review the actual desktop flow and correct confusing or unsafe defaults.
 
 ## S05 · Verify the downstream handoff
 

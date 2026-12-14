@@ -1,8 +1,8 @@
 # Operating KartPedal on Windows
 
-For Karting 7, [copy one stint and export v1](docs/KARTING_7.md). The desktop currently covers integrity checks, calibration and optional LVZ.
+For Karting 7, [copy one stint and export v1](docs/KARTING_7.md). The desktop checks recordings, calibrates motion, reviews clock evidence and publishes the same v1 exchange as the [headless CLI](docs/KARTING_7.md#what-the-processing-agent-does).
 
-Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). For a first run, choose **Load synthetic demo** and **Process and export LVZ**. **Show finished export folder** opens the result.
+Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). Choose **Try synthetic demo → Synchronize → Check quality → Export for Karting 7 → Open exchange folder**. Later, use **Open outing** for a recording or **Open saved** to resume. Choose **LVZ tools** for the earlier workflow.
 
 | Task | Guide |
 |---|---|

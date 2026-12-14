@@ -6,10 +6,10 @@
 
 | When | Open |
 |---|---|
-| Give an agent a recording or export for Karting 7 | [Outing handoff and v1 command](KARTING_7.md) |
+| Give an agent a recording or export for Karting 7 | [Outing handoff, commands and clock choices](KARTING_7.md) |
 | First launch or a fresh PC | [Quick start and installation](QUICK_START.md) |
 | The parcel arrives | [First hardware test, wiring and side-specific flashing](HARDWARE_FIRST_TEST.md) |
-| Packing for practice or processing a card | [Track and desktop checklist](USER_GUIDE.md) |
+| Packing for practice or processing a card | [Desktop exchange walkthrough and track checklist](USER_GUIDE.md) |
 | Choosing calibration windows or matching markers | [Calibration and synchronization, with worked examples](CALIBRATION_AND_SYNC.md) |
 | Reading angle, timing, gaps or a lap comparison | [Telemetry, LapViz and the Resolve edit](LAPVIZ_AND_VIDEO.md) |
 | A diagnostic fails or a recording is incomplete | [Troubleshooting and recovery](TROUBLESHOOTING.md) |

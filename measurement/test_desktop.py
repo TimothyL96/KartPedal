@@ -1,6 +1,8 @@
 """Exercise the native outing controls against synthetic boots and the real writer."""
 import gc
 import shutil
+import subprocess
+import sys
 import tempfile
 import time
 import tkinter as tk
@@ -59,7 +61,12 @@ class Desktop(unittest.TestCase):
         a.next.invoke()
         self.wait(a.quality)
         self.assertEqual(a.out, a.destination)
-        package_check.validate(a.out / "exchange")
+        published = package_check.validate(a.out / "exchange")
+        cli = self.base / "cli"
+        subprocess.run([sys.executable, "-B", str(HERE/"outing_cli.py"), "export",
+                        str(HERE/"example-exchange.json"), str(cli)], capture_output=True, check=True)
+        # Both manifests bind every table, including the local grid and invalid reasons.
+        self.assertEqual(published, package_check.validate(cli / "exchange"))
         with patch("desktop.os.startfile", create=True) as launch:
             a.next.invoke()
             launch.assert_called_once_with(a.out / "exchange")

@@ -21,7 +21,7 @@ def sha(path):
 
 
 def put(path, obj):
-    path.write_text(json.dumps(obj, indent=2, allow_nan=False), encoding='utf8')
+    path.write_text(json.dumps(obj, indent=2, allow_nan=False, sort_keys=path.name=='calibration.json'), encoding='utf8')
 
 
 def read(root):
@@ -91,7 +91,8 @@ def leg(root, side, folder, reference, settings, result, binary, fits, *, cancel
         config=meta['config'], windows_mcu_s=settings['windows'], sensors=result['calibration'],
         window_evidence=settings.get('window_evidence'), mount_id=settings.get('mount_id'),
         refit=bool(settings.get('refit')), assignment=settings.get('assignment'), geometry=settings.get('geometry'),
-        action_window_s=settings.get('action_window_s'), thresholds=settings.get('event_thresholds', [3,1.5,.04])))
+        action_window_s=list(map(float, settings['action_window_s'])) if settings.get('action_window_s') else None,
+        thresholds=list(map(float, settings.get('event_thresholds', [3,1.5,.04])))))
     with (dest/'gaps.csv').open('w', newline='') as f:
         gaps = csv.writer(f)
         gaps.writerow(['sensor','epoch','before_us','after_us','reason','lost'])

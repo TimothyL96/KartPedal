@@ -102,4 +102,10 @@ The Python 3.12 Windows wheel installed, pip check passed, seven baseline tests 
 
 After the Pillow push, a fresh Dependabot API query returned zero open alerts. Seven outing tests passed for discovery, duplicate and damaged boots, relinking, legacy settings, wrong units and sides, cancellation, low space, mutation before publication and the single-side CLI. The synthetic scan found both boots and their three rises, one camera clip and the RaceBox CSV. The original-file right LED example produced 14,147 valid rows with estimated uncertainty 25.236 ms and drift −66.996 ppm.
 
-Ten synchronization tests cover camera PTS, split and stopped chapters, checked window conversion, failed holdout, profile and calibration boundaries, missing evidence and interruption. See [calibration checks](CALIBRATION_AND_SYNC.md). Physical FIFO latency, motion accuracy and actual event classes remain unqualified.
+Eleven synchronization tests cover camera PTS, split and stopped chapters, checked window conversion, failed holdout, profile and calibration boundaries, missing evidence and interruption. See [calibration checks](CALIBRATION_AND_SYNC.md). Physical FIFO latency, motion accuracy and actual event classes remain unqualified.
+
+## Desktop and exchange review · 15 December 2026
+
+Five Tk tests exercise the real writer, cancellation, failed holdout on one side, post-review source mutation, legacy LED settings, refit selection, relinking and first-lit frame stepping. [Start screen](images/outing.png) and [driver workflow](USER_GUIDE.md#at-the-laptop). Inspection at 1030 × 780, 720 × 700 and a 720 × 510 ready state covered light and dark themes, focus traversal, scrolling, partial recordings and recovery. Narrow marker controls and near-zero axis labels were corrected. No assistive technology or field session was used.
+
+A visible two-leg demo and fresh headless export produced 20 byte-identical files including the manifest. Normalizing numeric action bounds and calibration key order removed a digest mismatch between equivalent settings. Both copies passed 11 Karting 7 wearable tests each. The optional LVZ keeps its original profile digest when no mount ID is present.

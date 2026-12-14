@@ -23,9 +23,17 @@ def save(path,value):
     with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,delete=False) as f:
         json.dump(value,f,indent=2,allow_nan=False);tmp=f.name
     os.replace(tmp,path)
+def protect_recordings(path):
+    for parent in Path(path).resolve().parents:
+        if (parent/'meta.json').is_file() and (
+                (parent/'blocks.jsonl').is_file() or (parent/'events.jsonl').is_file()):
+            raise ValueError("Keep output outside original SD recordings")
+
+
 def project_output(path):
     p=Path(path).resolve()
     if PROJECT not in p.parents:raise ValueError("Choose an output location inside KartPedal")
+    protect_recordings(p)
     return p
 def check_cancel(cancel):
     if cancel is not None and cancel.is_set():
@@ -159,7 +167,10 @@ def run(job,base,destination,notify=print, *, standalone=False,prepublish=None,c
                          windows_mcu_s=settings['windows'],window_evidence=settings['window_evidence'])
             if not r['quality_counts']['valid']:raise ValueError(f"{s} has no valid motion within the clock anchors. Inspect calibration and timing.")
             stages[s+'_estimate_s']=time.perf_counter()-tick
-            save(out/(s+'-profile.json'),dict(device=r['device'],side=s,config=meta['config'],mount_id=settings.get('mount_id'),calibration=r['calibration']))
+            profile_data = dict(device=r['device'], side=s, config=meta['config'], calibration=r['calibration'])
+            if settings.get('mount_id'):
+                profile_data['mount_id'] = settings['mount_id']
+            save(out/(s+'-profile.json'), profile_data)
             r.pop('events')
             r['integrity']=qc;r['calibration_id']=digest(out/(s+'-profile.json'));quality[s]=r
             if standalone:
@@ -206,4 +217,10 @@ def run(job,base,destination,notify=print, *, standalone=False,prepublish=None,c
     notify('Export ready • '+str(dest/('exchange' if standalone else 'KartPedal.lvz')));return report
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('settings',type=Path);p.add_argument('output',type=Path);p.add_argument('--exchange',action='store_true');a=p.parse_args()
-    run(json.loads(a.settings.read_text(encoding='utf8')),a.settings.resolve().parent,a.output,lambda v:print(v,flush=True),standalone=a.exchange)
+    if a.exchange:
+        from outing import load_job, export
+        job, root = load_job(a.settings)
+        export(job, root, a.output, lambda v: print(v, flush=True))
+    else:
+        run(json.loads(a.settings.read_text(encoding='utf8')), a.settings.resolve().parent,
+            a.output, lambda v: print(v, flush=True))

@@ -1,8 +1,17 @@
 # 🚀 First export on Windows
 
-For Karting 7, use the [standalone export and handoff](KARTING_7.md). The instructions below cover the desktop LVZ workflow.
+[Install the prerequisites](#install-on-another-windows-pc) before first use. Existing installations should repeat the requirements command to update Pillow.
 
-**Double-click [Start KartPedal.cmd](../Start%20KartPedal.cmd).** The launcher selects the project’s Python environment. The demo already includes both SD trees, a camera clip, a RaceBox-format file and filmed marker locations.
+## First exchange
+
+1. Open [Start KartPedal.cmd](../Start%20KartPedal.cmd). Choose **Try synthetic demo**. The two sides have different clocks and intentional dropouts.
+2. Keep the supplied windows and select **Synchronize → Check quality**. Expect 14,228 valid left and 14,147 valid right rows on their local grids. Inspect the independent check for each leg. Neither ankle angle nor its rate measures pedal effort.
+3. Choose **Export for Karting 7 → Open exchange folder**. Keep the entire directory with its manifest, intervals and side folders. Retain the surrounding run privately. [How to import](KARTING_7.md#review-and-import)
+4. For real data select **Open outing** and follow the [desktop guide](USER_GUIDE.md#at-the-laptop). A bench recording without calibration can still be scanned. To run without a window use the [outing CLI](KARTING_7.md#what-the-processing-agent-does).
+
+## Optional LVZ example
+
+**Double-click [Start KartPedal.cmd](../Start%20KartPedal.cmd).** Choose **LVZ tools**. The launcher selects the project’s Python environment. The demo already includes both SD trees, a camera clip, a RaceBox-format file and filmed marker locations.
 
 1. Under **Inputs**, click **Load synthetic demo**. The video and CSV paths appear. Leave the supplied calibration and marker settings in place.
 2. Click **Process and export LVZ**. Follow the progress on **Quality**. The first run can take longer while Python compiles the estimator.
@@ -37,7 +46,7 @@ git restore --source=HEAD --staged --worktree -- .
 git lfs pull
 ~~~
 
-Keep the project folders together. Use 64-bit Python 3.12 with Tcl/Tk and Node.js on PATH. The release was exercised with Python 3.12.7 and Node 24.22.3. Python supplies the desktop and estimator. Node verifies the binary journal. The Python requirements include the FFmpeg used for video. [Python for Windows](https://www.python.org/downloads/windows/) · [Node.js](https://nodejs.org/en/download)
+Keep the project folders together. Use 64-bit Python 3.12 with Tcl/Tk and Node.js on PATH. The release was exercised with Python 3.12.7 and Node 24.24.0. Python supplies the desktop and estimator. Node verifies the binary journal. The Python requirements include the FFmpeg used for video. [Python for Windows](https://www.python.org/downloads/windows/) · [Node.js](https://nodejs.org/en/download)
 
 From PowerShell in the KartPedal folder, run once on a new installation (package downloads require internet).
 
@@ -45,7 +54,7 @@ From PowerShell in the KartPedal folder, run once on a new installation (package
 python --version
 node --version
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r measurement\requirements.txt
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r measurement\requirements.txt
 .\.venv\Scripts\python.exe -B -c "import tkinter,numpy,scipy,numba,PIL,cv2,imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_version())"
 ~~~
 

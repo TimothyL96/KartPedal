@@ -12,7 +12,18 @@ Start at the first unexpected result. Preserve the original files and the exact 
 | Resets during writes or triple-flash close | Stop off-body, preserve the full card tree and log the state. Check power under load, cable flex, queue and SD stalls. A meter can miss transient droop. Keep battery tests gated on reliable combined USB operation. |
 | Heat, damaged cell, unknown polarity or a snag | Isolate power and stop the physical trial. Resolve the cell ratings, wiring or mechanical interference before advancing. [Bench sequence and gates](HARDWARE_FIRST_TEST.md) |
 
-## Desktop and recordings
+## Exchange review
+
+| Symptom | Recovery |
+|---|---|
+| Empty or incomplete outing | Choose the parent of the copied boot folders. Preserve both IMU streams, metadata and journals. Isolate an intact duplicate. Recover a damaged side from its original or omit it. |
+| Saved source unavailable | Relink the moved outing root. If its SHA-256 changed, restore the original or confirm the new recording and recalibrate. Old LVZ settings can still be opened through **LVZ tools**. |
+| Uncertain calibration or timing | Review the sensor preview and original first-lit frames. After a refit use full calibration. Use **Local only** with measured logger windows if alignment fails. Do not type camera seconds into logger fields. |
+| Split or stopped camera | Enter verified offsets for continuous original chapters. Treat stops as separate spans. Do not join unrelated camera clocks. In Karting 7 check three cues per continuous edit span. |
+| Missing trace after import | Check the exact reference and clock kind, support intervals and gaps. Local-only legs remain unavailable on a shared timeline. A picture offset cannot align a logger. |
+| Cancelled, interrupted or out of space | Close the worker before retrying. Keep originals intact. Allow room for verified copies, native CSV and motion tables. Use a fresh destination. Ignore hidden staging folders from a forced interruption. Only import a complete [verified exchange](KARTING_7.md#what-the-processing-agent-does). |
+
+## LVZ tools and recordings
 
 | Symptom | What the implemented workflow can recover |
 |---|---|

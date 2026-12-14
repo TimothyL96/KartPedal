@@ -90,9 +90,9 @@ def discover(root, cancel=None):
                 except (OSError, csv.Error) as exc:
                     issues.append(f'{rel}: {exc}')
     boots = result['boots']
-    ids = Counter(b['boot'] for b in boots if isinstance(b['boot'], str) and b['boot'])
+    ids = Counter(b['boot'].casefold() for b in boots if isinstance(b['boot'], str) and b['boot'])
     for b in boots:
-        if isinstance(b['boot'], str) and ids[b['boot']] > 1:
+        if isinstance(b['boot'], str) and ids[b['boot'].casefold()] > 1:
             b['issues'].append('Duplicate boot. Isolate one verified copy before selecting it.')
             b['suggestion'] = 'Compare the originals and keep one copy in this outing.'
     for side in ('L','R'):
@@ -150,8 +150,8 @@ def prepare(root, selections, session_id='', cancel=None):
         item = _inspect(root, _inside(root, name), cancel=cancel)
         _check(not item['issues'], '; '.join(item['issues']))
         _check(side == item['side'], f"{name} is recorded as {item['side']}. Check your assignment.")
-        _check(item['boot'] not in ids, 'Repeated boot. Keep each recording separate.')
-        ids.add(item['boot'])
+        _check(item['boot'].casefold() not in ids, 'Repeated boot. Keep each recording separate.')
+        ids.add(item['boot'].casefold())
         job['legs'][side] = dict(directory=item['path'], window_clock='Logger seconds')
         job['synthetic'] |= item['synthetic']
     job['fingerprints'] = _fingerprint(job, root)
@@ -182,8 +182,8 @@ def validate_job(job, root, destination=None):
         folders.append(folder)
         b = _inspect(root, folder, verify=False)
         _check(not b['issues'], '; '.join(b['issues']))
-        _check(side == b['side'] and b['boot'] not in ids, 'Side mismatch or repeated boot')
-        ids.add(b['boot'])
+        _check(side == b['side'] and b['boot'].casefold() not in ids, 'Side mismatch or repeated boot')
+        ids.add(b['boot'].casefold())
         _check(leg.get('window_clock','Logger seconds') in ('Logger seconds','Video seconds'),
                'Use Logger seconds or Video seconds')
         w = leg.get('windows')
@@ -193,6 +193,13 @@ def validate_job(job, root, destination=None):
         thresholds = leg.get('event_thresholds',[3,1.5,.04])
         _check(_numbers(thresholds,3) and 0<thresholds[1]<thresholds[0]<90 and .01<=thresholds[2]<=1,
                'Check onset, return (degrees) and dwell (seconds)')
+        if leg.get('marker_resolution_s') is not None:
+            resolution = leg['marker_resolution_s']
+            _check(_numbers([resolution], 1) and 0 < resolution <= 1,
+                   'Use the observed marker resolution in seconds')
+        for marker in leg.get('markers', {}).values():
+            _check(marker.get('role') in ('fit','check') and _numbers([marker.get('pts')], 1),
+                   'Use finite reference seconds and a fit or check role')
         if leg.get('chapters') or leg.get('window_clock') == 'Video seconds' or leg.get('auto_led'):
             _check(job.get('reference_kind') != 'racebox', 'Video observations require a camera reference')
         for chapter in leg.get('chapters', []):
@@ -220,6 +227,7 @@ def validate_job(job, root, destination=None):
 
 def save_job(job, root, path):
     root, path = Path(root).resolve(), Path(path).resolve()
+    pipeline.protect_recordings(path)
     _check(not any(path.is_relative_to(_inside(root, l['directory'])) for l in job['legs'].values()),
            'Save settings outside the boot')
     _check(path.suffix.lower()=='.json' and not path.exists(), 'Choose a new .json settings file')
@@ -246,7 +254,16 @@ def save_job(job, root, path):
 def load_job(path, root=None):
     path = Path(path).resolve()
     job = json.loads(path.read_text(encoding='utf-8-sig'))
-    _check(job.pop('outing_version',1)==1, 'Unsupported outing version')
+    _check(isinstance(job, dict) and isinstance(job.get('legs'), dict) and job['legs']
+           and set(job['legs']) <= {'L','R'} and all(
+               isinstance(leg,dict) and isinstance(leg.get('directory'),str) and leg['directory']
+               for leg in job['legs'].values()),
+           'Open a saved outing or settings.json with at least one recording')
+    version = job.pop('outing_version', None)
+    _check(version in (None,1), 'Unsupported outing version')
+    if version:
+        _check(isinstance(job.get('fingerprints'), dict) and job['fingerprints'],
+               'Saved source hashes missing. Confirm the original recordings again.')
     saved = path.parent/job.pop('outing_root','.')
     _check(root is None or job.get('fingerprints'), 'Legacy settings need original files before relinking')
     legacy = not job.get('fingerprints')

@@ -88,6 +88,8 @@ def make_job(a, cancel):
             raise ValueError('Choose detection or manual frames per chapter')
         chapter.update(led_roi=list(map(int,[x,y,w,h])), marker_ids=ids.split(','))
     for leg, (role,count,start,end,evidence) in fields(a.action):
+        if int(count)<3 or not evidence.strip() or role not in ('brake','throttle'):
+            raise ValueError('Confirm at least three cycles, role and evidence or omit --action')
         leg.update(assignment=role, action_window_s=[float(start),float(end)],
                    geometry=dict(cycles=int(count), evidence=evidence, positive_verified=True, mount_checked=True))
     outing.validate_job(job, a.root)

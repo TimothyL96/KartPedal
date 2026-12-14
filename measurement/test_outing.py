@@ -64,6 +64,17 @@ class Outing(unittest.TestCase):
             outing.load_job(self.settings, moved)
         self.assertTrue(outing.discover(moved)['boots'][0]['issues'])
 
+    def test_wrong_settings(self):
+        for invalid in ([], {}, {'legs':{'L':{}}}):
+            self.settings.write_text(json.dumps(invalid))
+            with self.assertRaisesRegex(ValueError, 'saved outing'):
+                outing.load_job(self.settings)
+        job = self.job()
+        del job['fingerprints']
+        self.settings.write_text(json.dumps(dict(job, outing_version=1)))
+        with self.assertRaisesRegex(ValueError, 'hashes'):
+            outing.load_job(self.settings)
+
     def test_legacy(self):
         legacy = json.loads((SOURCE/'job.json').read_text())
         for leg in legacy['legs'].values():
@@ -84,6 +95,12 @@ class Outing(unittest.TestCase):
             usage.return_value.free = 10
             with self.assertRaisesRegex(ValueError,'disk space'):
                 outing.export(job, self.root, self.out)
+        other = self.root/'other'
+        shutil.copytree(SOURCE/'R', other)
+        with self.assertRaisesRegex(ValueError, 'outside'):
+            outing.save_job(job, self.root, other/'new.json')
+        with self.assertRaisesRegex(ValueError, 'outside'):
+            outing.validate_job(job, self.root, other/'derived'/'new')
         self.settings.touch()
         for dest in (self.boot/'new', self.base, self.settings/'file', HERE.parent.parent/'outside'):
             with self.assertRaises(ValueError):
@@ -91,7 +108,8 @@ class Outing(unittest.TestCase):
         for invalid in (dict(grid_hz=50),dict(gps=dict(file='x', unit='knots'))):
             with self.assertRaises(ValueError):
                 outing.validate_job(dict(job,**invalid), self.root)
-        for invalid in (dict(windows=[0,1]),dict(window_clock='ms'),dict(event_thresholds=[1,3,.04])):
+        for invalid in (dict(windows=[0,1]),dict(window_clock='ms'),dict(marker_resolution_s=20),
+                        dict(markers={'x':dict(pts=float('nan'),role='fit')}),dict(event_thresholds=[1,3,.04])):
             with self.assertRaises(ValueError):
                 outing.validate_job(dict(job,legs={'L':dict(job['legs']['L'],**invalid)}),self.root)
         self.assertFalse(self.out.exists())
