@@ -96,3 +96,9 @@ The desktop audit shows observed Hz and the fraction of known frames received pe
 **Portable use begins after qualification.** Charge off-body. With latch OFF, attach USB and enter maintenance, then latch ON to connect the inspected cell. Latch OFF before unplugging USB. For recording, unplug USB, release BOOT and cold-start on the latch. Wait for RECORD. Finish with BOOT stop and the terminal LED before latch-off.
 
 [Troubleshooting](TROUBLESHOOTING.md) · [Everyday checklist](USER_GUIDE.md) · [Home](../README.md)
+
+## Evidence to retain for exchange acceptance
+
+For each leg keep the board and sensor identities, firmware hash, rail measurements, probe and SD readbacks, terminal state and time to stop, full original journal, summary and QC. Compare FIFO ticks and read brackets against a measured reference through two wraps. Preserve the clock observations, calibration and fresh neutral window with each exchange. Repeat G0–G6 independently for the second leg.
+
+Film separate start and end LED rises per logger plus at least one unused interior rise. Keep actual frame timestamps and reference resolution. Require independent residuals within 50 ms and inspect the first, middle and last timing references after edits. Score ≥20 visible cycles per side including partial releases and returns. Require ≥95% detection and absolute p95 timing error ≤50 ms where reference resolution permits. Require angle error and drift each below 10% of usable excursion and zero confident false actions in common motion controls. Record invalid coverage, false positives and misses separately. Repeat after three refits and check three representative outings. Leave unresolved classes unqualified.

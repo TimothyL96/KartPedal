@@ -6,25 +6,25 @@ Keep two independent offline loggers, one shoe and one shin IMU per leg. Preserv
 
 KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motion, qualified action candidates and export. Karting 7 owns the shared RaceBox/DJI/wearable timeline, edits, track layout, kart classes, spatial comparisons, coaching, history and Horizon. A standalone desktop workflow remains useful for bench diagnostics and calibration. Keep existing video, GPS and LVZ adapters compatible while extracting the reusable measurement result. This avoids a second analysis application and conflicting time corrections.
 
-## Proposed exchange v1 · pending implementation
+## Standalone exchange v1
 
-Run `python measurement/pipeline.py measurement/example-exchange.json measurement/user-data/demo --exchange` with the project environment and Node. Use a fresh destination. Share only its `exchange/` directory. Without the flag the existing LVZ adapter runs. Copy the job and remove either leg for single-side processing. Paths resolve from the job. Supply logger-second calibration windows. Video, GPS and automatic LED detection are ignored in exchange mode.
+Run `python measurement/pipeline.py measurement/example-exchange.json measurement/user-data/demo --exchange` with the project environment and Node. Use a fresh destination. Share only its `exchange/` directory. The existing LVZ jobs continue to use the default adapter without this flag. Copy the job and remove either leg for single-side processing. Paths resolve from the job. Supply logger-second calibration windows. Video, GPS and automatic LED detection are ignored in exchange mode.
 
 Read UTF-8 JSON and comma-separated tables with headers. Require `kartpedal/1`, declared units and matching SHA-256 digests (see `measurement/exchange.py`). The root manifest indexes L and/or R subdirectories. Within each, times are seconds from the first committed MCU sample unless marked MCU or raw. Clock ID is side/boot. Sensor clocks are keyed by stream and epoch. A missing table for a declared leg is an error. Native rows keep the V18 flags, original counts in acceleration then gyro XYZ order and calibrated hinge-frame components before pivot correction. When clock_valid is zero elapsed time falls back to MCU time for diagnosis only. Sensor configuration lives in calibration, observed rates in quality. Motion uses a separate 100 Hz grid. Estimated confidence is qualitative. Source hashes cover original SD data files. Firmware hash is as reported by the device, including synthetic placeholders. A consumer should need neither LapViz nor a firmware decoder. Keep source files immutable and available for reprocessing.
 
 | File | Required meaning |
 |---|---|
-| manifest.json | Schema version, session ID, synthetic flag, processor and firmware versions, source hashes, side, device and boot IDs, channel definitions, axes, units, configured and observed rates per stream |
+| manifest.json | Schema version, session ID, synthetic flag, processor, firmware format and reported firmware hash, source hashes, side, device and boot IDs, units, grid rate and table hashes |
 | clocks.json and anchors.jsonl | Clock IDs and origins, original paired times, fit/check role, source and resolution, offset, slope, valid interval, fit and independent residuals, uncertainty and alignment status |
 | calibration.json | Profile ID, device/configuration binding, mounting frame, bias, neutral, direction, geometry checks and processing thresholds |
-| imu_*_e*.csv | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and optional session time. Preserve native sample instants. |
-| motion.csv | Side, elapsed time and clock ID, signed excursion in degrees, rate in degrees/s, validity, reason, confidence and calibration reference. Declare the derived grid separately from sensor rates. |
-| events.csv | Side, kind, crossing and confirmation times, direction, magnitude, evidence, uncertainty, validity and confidence. Label inferred actions as candidates. |
+| imu_*_e*.csv | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and clock validity. Preserve native sample instants. |
+| motion.csv | Local elapsed time, signed excursion in degrees, rate in degrees/s, validity, reason, confidence with side, clock ID and calibration digest inherited from the manifest. |
+| events.csv | Kind, crossing and confirmation times, direction, confirmation angle, candidate, uncertainty, validity and confidence. Geometry evidence comes from calibration. Label inferred actions as candidates. |
 | quality.json and gaps.csv | Integrity, rates, loss, clipping, reacquisition, discarded intervals, epoch boundaries and timing limits |
 
 Keep absent sides absent. Leave invalid values empty with explicit reasons. Zero is a valid measurement. Never interpolate across loss or resets. Export local time when independent clocks cannot be joined. Retain the original evidence so downstream edits never require re-fitting a clock already applied.
 
-**Example** using the synthetic right-foot trace, abbreviated for readability.
+**Example** of the original camera-aligned V18 trace, abbreviated for readability. Local exchange times have a different origin.
 
 ```csv
 elapsed_s,side,angle_deg,rate_deg_s,valid,reason

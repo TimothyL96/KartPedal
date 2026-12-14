@@ -77,3 +77,9 @@ Run `python -B -m unittest discover -s measurement -p "test_*.py"` in the projec
 | Throttle neutral | 96.67 | 5.64 | 11.40 | -14.97 |
 
 Separate ideal angle test, 20 repeats of 0→12→6→10→0°. Reapplication precision and recall 100%, zero misses, false positives and invalid coverage, bias, p95 and drift effectively zero at grid-aligned crossings. This tests detector logic only. Joint intervals are checked for gap exclusion. No physical class has passed acceptance.
+
+### Endurance and handoff
+
+Run `python -B measurement/benchmark.py measurement/artifacts/endurance-final/job.json measurement/user-data/benchmark-v1 --exchange` into a fresh destination. The 13,500 s synthetic R job exported 2,699,917 native samples and 1,350,091 local rows in 29.54 s with 150.5 MiB sampled peak combined RSS at 100 ms intervals. The logger runs 67 ppm fast, so its local span differs from the reference duration. Counts were 1,349,424 valid, 113 missing or uncertain, 545 reacquiring and 9 off-axis. After timing, checksum and CSV mask verification passed. Karting 7 independently loaded the full package and correctly omitted shared claims without marker resolution or a reference ID. The two-leg demo separately exercises aligned events.
+
+All 17 existing regressions and seven additional tests passed. Hardware remains at the bare-board heartbeat milestone. Follow [first-leg evidence](HARDWARE_FIRST_TEST.md) and the physical roadmap before wearable trials.
