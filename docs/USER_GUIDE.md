@@ -18,21 +18,39 @@ Use this checklist after the first leg passes its [bench and stationary fit gate
 
 ## At the laptop
 
-1. **Copy.** With the pod off and USB unplugged, copy each whole `device-id/boot-uuid/` directory, original DJI clips and original RaceBox export into an outing folder. Retain filenames and separate stints. Work from copies.
-2. **Choose the processing route.** For Karting 7, follow the [one-folder handoff and exchange guide](KARTING_7.md). You can stop after handing the agent the recording folder and notes. The remaining steps cover optional LVZ processing.
-3. **Select.** Launch [KartPedal](../Start%20KartPedal.cmd) and choose **New session**. Under **Inputs**, use **Choose left SD…** or **Choose right SD…** to select each available boot folder containing `meta.json`. Select one original clip. **Check SD integrity before calibration** prints verified records, known losses and clipping per stream.
-4. **Calibrate and align.** Enter the observed windows and LED evidence on each foot tab. Enter independently observed GPS crossings if available. Review the units and **Save settings**. [Worked example](CALIBRATION_AND_SYNC.md)
-5. **Process.** Click **Process and export LVZ**. In **Quality**, inspect missing and reacquiring intervals, clock residuals and warnings. Open `quality.json` for per-sensor fits, uncertainty and failure details. A successful export can contain unusable intervals.
-6. **Compare and edit.** Open the original LVZ in Studio. Compare same-direction laps at matched distance within valid windows. Put the transparent strip over the source in Resolve. Link the layers for pit, outlap and inlap cuts. Inspect the exported video at start, middle and end. [Analysis and edit instructions](LAPVIZ_AND_VIDEO.md)
+![KartPedal outing preparation with keyboard focus on Open outing](images/outing.png)
 
-In the demo, the **Quality** table shows 14,157 valid samples for L and 14,078 for R. The **Timing** column shows each side’s estimated uncertainty. In a single-logger session it reads **Logger only**. The detailed log lists the held-out marker residual for camera-aligned sessions.
+For a first run, launch [KartPedal](../Start%20KartPedal.cmd), choose **Try synthetic demo** and keep the example settings. Select **Synchronize → Check quality → Export for Karting 7 → Open exchange folder**. The demo includes intentional losses. It uses a named synthetic reference for compatibility with the CLI example.
+
+1. **Open outing.** Copy the complete boot directories into one private folder. Include original camera chapters, GPS, results and fit notes when available. Keep separate stints in subfolders. Choose **Open outing…** or press Ctrl+O on the start screen. A single boot works too.
+2. **Review recordings.** Check the suggested side, device and stint against your notes. Select one boot per available leg. Choose **Omit** for an unused side. If duplicate boots appear, isolate one verified copy before continuing. **Confirm recordings** verifies the selected journals and loads sensor previews. A damaged copy stays unavailable.
+3. **Calibrate.** Enter a fresh neutral interval, common rocking interval and positive segment inside rocking. Each pair is start then end. The preview shows up to 6,000 samples per sensor from its first recorded epoch in logger seconds. Its shaded intervals use that clock only. **Video seconds** requires a verified camera fit covering every boundary. [Calibration examples](CALIBRATION_AND_SYNC.md)
+4. **Review the mounting.** Keep **Motion only** unless direction, mounting, heel support and three or more controlled cycles are documented. Expand **Mount and action evidence** to record the mount, refit, role, checks, cycles and supporting notes. Use elapsed seconds from the first committed sample for the action interval. Repeat calibration after a refit. A candidate never establishes pedal contact, travel or force.
+5. **Synchronize.** Use the options below. Choose **Save work** to preserve settings locally. To continue later choose **Open saved…** or a recent entry. If you moved the folder, use **Relink folder** and select the moved root. On a fingerprint mismatch restore the exact originals or begin again with the replacement recordings.
+6. **Check quality.** Review coverage and clock status for every side. Scroll through the marker checks, residuals, uncertainty, support limits, angle and rate. Traces are sampled for display. Tiny gaps may be narrower than a pixel. Check gap counts and the exported tables. **Edit timing** returns to the observations. Use **Cancel** or Esc during processing and allow the current operation to finish.
+7. **Export for Karting 7.** The review uses a temporary directory. Export rechecks the recording fingerprints and exchange before publishing the reviewed run in a fresh folder. Choose **Open exchange folder** and import that whole folder into [Karting 7](KARTING_7.md). Keep the surrounding run and originals for troubleshooting.
+
+### Choose the timing evidence
+
+| Option | What to record |
+| --- | --- |
+| Local only | Use logger seconds for calibration. Leave timing blank for a bench recording. No shared comparison is available for this leg. |
+| Observed times | Select the camera or RaceBox reference and give its exact ID. Enter first-lit times on that reference in seconds, their source and measured resolution. Fit the outside pulses and reserve an independent interior check. Leave unobserved rows blank. |
+| Camera frames | Choose the original chapter and its verified frame-zero offset on the named camera timeline. Use **Find frame**, scrub to the pulse, step from dark to first lit and choose **Use frame**. Frame numbering starts at zero. Alternatively enable **Detect LED**, draw a rectangle with **Select LED on frame** and enter the visible IDs in order. Confirm decoded presentation times and detected frame numbers in quality review. |
+
+**Add chapter** is for continuous splits with independently verified offsets. Separate camera stops and edits need separate treatment in Karting 7. Avoid fitting across them. When clock evidence fails, check the markers and offsets. Keep local motion with logger-second calibration if alignment cannot be recovered.
+
+## Optional LVZ
+
+Choose **LVZ tools** to open the existing Studio workflow in a separate window. Use **Open settings** to reopen an older session or **Load synthetic demo → Process and export LVZ**. Select **Single logger only** for one side without a camera. The camera-aligned LVZ demo has 14,157 valid samples for L and 14,078 for R. Its timeline differs from the standalone logger grid. [LVZ and Resolve instructions](LAPVIZ_AND_VIDEO.md)
 
 ## What carries over
 
 | Saved locally under `measurement/user-data/` | Reuse |
-|---|---|
-| `sessions/` | **Save settings** writes a dated JSON. **Open settings** restores paths, windows and anchor choices. Verify them against the new outing. |
-| `profiles/` and `devices/` | Successful exports save each calibration and register its device and configuration. Select the matching profile on the foot tab and collect fresh neutral evidence. Recalibrate after a changed mount. |
-| `exports/` | Each successful run has a new folder. Its `settings.json` also reopens in the app. Preserve the native LVZ and QC together. |
+| --- | --- |
+| `outings/` | Dated exchange preparation settings with source fingerprints. Keep these private. |
+| `sessions/` | **Save settings** in LVZ tools stores the existing camera and foot settings. |
+| `profiles/` and `devices/` | LVZ tools register device configuration and calibration. Reuse orientation only for an unchanged mounting with fresh neutral evidence. |
+| `exports/` | Each successful run gets a separate directory. Keep its `settings.json` and `quality.json` with the output. Reopen settings in the matching workflow. |
 
 Missing a marker, leg, clip or RaceBox file? [Choose a recovery path](TROUBLESHOOTING.md).

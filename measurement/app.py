@@ -72,6 +72,59 @@ def explain(p,text,row):
 def choose(callback,kind):
     p=filedialog.askdirectory() if kind=='folder' else filedialog.askopenfilename(filetypes=kind)
     if p:callback(p)
+def pick_led(root,clip,selected,frame_only=False):
+    cap=cv2.VideoCapture(str(clip))
+    if not cap.isOpened():raise ValueError('Video could not be opened.')
+    w=tk.Toplevel(root);w.title('Drag a tight rectangle over the LED')
+    canvas=tk.Canvas(w,width=640,height=390);canvas.pack()
+    scale=tk.DoubleVar();label=ttk.Label(w,text='Scrub to a frame showing the lit LED, then drag across the light.');label.pack()
+    if frame_only:
+        w.title("Select first lit frame")
+        label.configure(text="Step from the last dark frame to the first lit frame using the arrow keys.")
+    w.transient(root)
+    w.grab_set()
+    current=ttk.Label(w,font=("Consolas",10));current.pack()
+    state={}
+    def show(_=None):
+        cap.set(cv2.CAP_PROP_POS_FRAMES,int(scale.get()));ok,bgr=cap.read()
+        state.clear()
+        canvas.delete("all")
+        current.configure(text="Frame unavailable")
+        if not ok:return
+        state["frame"]=int(scale.get())
+        current.configure(text=f"Frame {state['frame']}  (zero based)")
+        im=Image.fromarray(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB));state['size']=im.size;im.thumbnail((640,390))
+        state['view']=im.size;state['img']=ImageTk.PhotoImage(im);canvas.delete('all');canvas.create_image(0,0,image=state['img'],anchor='nw')
+    ttk.Scale(w,from_=0,to=max(0,int(cap.get(cv2.CAP_PROP_FRAME_COUNT))-1),variable=scale,command=show).pack(fill='x')
+    def close():cap.release();w.destroy()
+    def end(e):
+        if 'begin' not in state or 'size' not in state:return
+        a,b=state['begin'];sw,sh=state['size'];vw,vh=state['view']
+        x0,x1=sorted((min(vw,max(0,a)),min(vw,max(0,e.x))));y0,y1=sorted((min(vh,max(0,b)),min(vh,max(0,e.y))))
+        roi=[round(x0*sw/vw),round(y0*sh/vh),round((x1-x0)*sw/vw),round((y1-y0)*sh/vh)]
+        if min(roi[2:])>=2:selected(', '.join(map(str,roi)));close()
+    def step(delta):
+        scale.set(max(0,min(int(cap.get(cv2.CAP_PROP_FRAME_COUNT))-1,int(scale.get())+delta)))
+        show()
+        return "break"
+    def accept():
+        if "frame" in state:
+            selected(state["frame"])
+            close()
+    w.bind("<Left>",lambda _:step(-1))
+    w.bind("<Right>",lambda _:step(1))
+    w.bind("<Escape>",lambda _:close())
+    bar=ttk.Frame(w);bar.pack(pady=5)
+    ttk.Button(bar,text="Previous",command=lambda:step(-1)).pack(side="left")
+    ttk.Button(bar,text="Next",command=lambda:step(1)).pack(side="left")
+    if frame_only:
+        ttk.Button(bar,text="Use frame",command=accept).pack(side="left")
+    else:
+        canvas.bind('<Button-1>',lambda e:state.update(begin=(e.x,e.y)))
+        canvas.bind('<ButtonRelease-1>',end)
+    w.focus_set()
+    w.protocol('WM_DELETE_WINDOW',close);show()
+
 class Leg:
     def __init__(self,app,side):
         self.app=app;self.side=side;p=app.page('Left foot' if side=='L' else 'Right foot')
@@ -133,27 +186,10 @@ class Leg:
         for i,(key,_) in enumerate(edges):self.markers.insert('end',f'{key}, , '+('fit' if i in (0,len(edges)-1) else 'check')+'\n')
     def pick_roi(self):
         if not self.app.video.get():raise ValueError('Select a camera clip on the Inputs tab first.')
-        cap=cv2.VideoCapture(self.app.video.get())
-        if not cap.isOpened():raise ValueError('Video could not be opened.')
-        w=tk.Toplevel(self.app.root);w.title('Drag a tight rectangle over the LED')
-        canvas=tk.Canvas(w,width=640,height=390);canvas.pack()
-        scale=tk.DoubleVar();label=ttk.Label(w,text='Scrub to a frame showing the lit LED, then drag across the light.');label.pack()
-        state={}
-        def show(_=None):
-            cap.set(cv2.CAP_PROP_POS_FRAMES,int(scale.get()));ok,bgr=cap.read()
-            if not ok:return
-            im=Image.fromarray(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB));state['size']=im.size;im.thumbnail((640,390))
-            state['view']=im.size;state['img']=ImageTk.PhotoImage(im);canvas.delete('all');canvas.create_image(0,0,image=state['img'],anchor='nw')
-        ttk.Scale(w,from_=0,to=max(0,int(cap.get(cv2.CAP_PROP_FRAME_COUNT))-1),variable=scale,command=show).pack(fill='x')
-        def close():cap.release();w.destroy()
-        def end(e):
-            if 'begin' not in state:return
-            a,b=state['begin'];sw,sh=state['size'];vw,vh=state['view']
-            x0,x1=sorted((min(vw,max(0,a)),min(vw,max(0,e.x))));y0,y1=sorted((min(vh,max(0,b)),min(vh,max(0,e.y))))
-            roi=[round(x0*sw/vw),round(y0*sh/vh),round((x1-x0)*sw/vw),round((y1-y0)*sh/vh)]
-            if min(roi[2:])>=2:self.roi.set(', '.join(map(str,roi)));self.auto.set(True);close()
-        canvas.bind('<Button-1>',lambda e:state.update(begin=(e.x,e.y)));canvas.bind('<ButtonRelease-1>',end)
-        w.protocol('WM_DELETE_WINDOW',close);show()
+        def selected(value):
+            self.roi.set(value)
+            self.auto.set(True)
+        pick_led(self.app.root,self.app.video.get(),selected)
     def value(self,device_only=False):
         if not self.folder.get():return None
         fields=self.times[:2] if self.profile.get() else self.times
@@ -460,5 +496,12 @@ class App:
             else:self.status.set('Processing stopped');self.line(str(val))
         self.poll_timer=self.root.after(80,self.poll)
 if __name__=='__main__':
-    root=tk.Tk();App(root);root.mainloop()
+    import sys
+    root = tk.Tk()
+    if "--lvz" in sys.argv:
+        window = App(root)
+    else:
+        from desktop import Desk
+        window = Desk(root)
+    root.mainloop()
 
