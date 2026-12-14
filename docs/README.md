@@ -1,25 +1,35 @@
-# 📚 KartPedal guides
+# KartPedal guides
 
-[Project overview](../README.md) · [Open batches](../TODO.md) · [Operator checklist](../OPERATING.md)
+[Project home](../README.md) · [Operating checklist](../OPERATING.md) · [Physical acceptance](../TODO.md)
 
-**Record → Calibrate → Check clocks and gaps → Export v1 → Review in Karting 7**
+## Choose a starting point
 
-| When | Open |
-|---|---|
-| Give an agent a recording or export for Karting 7 | [Outing handoff, commands and clock choices](KARTING_7.md) |
-| First launch or a fresh PC | [Quick start and installation](QUICK_START.md) |
-| The parcel arrives | [First hardware test, wiring and side-specific flashing](HARDWARE_FIRST_TEST.md) |
-| Packing for practice or processing a card | [Desktop exchange walkthrough and track checklist](USER_GUIDE.md) |
-| Choosing calibration windows or matching markers | [Calibration and synchronization, with worked examples](CALIBRATION_AND_SYNC.md) |
-| Reading angle, timing, gaps or a lap comparison | [Telemetry, LapViz and the Resolve edit](LAPVIZ_AND_VIDEO.md) |
-| A diagnostic fails or a recording is incomplete | [Troubleshooting and recovery](TROUBLESHOOTING.md) |
-| Reproducing the engineering checks | [Architecture](ARCHITECTURE.md) · [Software release checks and physical gates](TEST_RESULTS.md) |
+| I want to… | Open |
+| --- | --- |
+| Run the demo without a logger | [Install and export a synthetic stint](QUICK_START.md) |
+| Check the first logger | [Hardware gates, stop conditions and evidence](HARDWARE_FIRST_TEST.md) |
+| Record a stint and review it on Windows | [Driver checklist](USER_GUIDE.md) · [Desktop walkthrough](USER_GUIDE.md#at-the-laptop) |
+| Identify calibration windows or match a filmed LED | [Calibration and synchronization](CALIBRATION_AND_SYNC.md) |
+| Process recordings through an agent | [Files to retain](KARTING_7.md#what-the-driver-hands-over) · [Headless commands](KARTING_7.md#what-the-processing-agent-does) |
+| Compare laps and review video | [Exchange import](KARTING_7.md#review-and-import) · [Direct SD import](KARTING_7.md#prepare-directly-from-karting-7) · [Ankle timing](KARTING_7.md#select-ankle-timing) |
+| Use LapViz Studio or a transparent strip | [Optional LVZ and video workflow](LAPVIZ_AND_VIDEO.md) |
+| Recover a failed recording or export | [Troubleshooting](TROUBLESHOOTING.md) |
+| Understand or change the software | [Architecture](ARCHITECTURE.md) · [Test evidence](TEST_RESULTS.md) · [Contributor checks](../AGENTS.md) |
 
-## Ownership and handoff
+## Repository map
 
-- `firmware/` owns capture on the logger. Follow the hardware guide before physical use.
-- `measurement/` contains the desktop launcher target `app.py`, standalone processing and tests. Keep private recordings and exports in ignored local storage.
-- `software-v18/` archives the first integration experiment. Use the current measurement workflow for LVZ and v1 exports.
-- [Exchange v1](ARCHITECTURE.md) defines the producer contract. [Karting 7 analysis](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md) consumes the exchange and owns maps, video review and production.
+| Location | What belongs here |
+| --- | --- |
+| [Start KartPedal.cmd](../Start%20KartPedal.cmd) | Windows launcher for the desktop and optional LVZ tools. |
+| [firmware/](../firmware/README.md) | Logger source, recording format, build tools and host checks. |
+| [measurement/](../measurement/README.md) | Desktop, CLI, decoder, estimator, synchronization, package validation and tests. |
+| [measurement/artifacts/](../measurement/artifacts/) | Published synthetic inputs and reference exports used in regression checks. |
+| [measurement/evidence/](../measurement/evidence/) | Reference scores, adapter and video checks. |
+| [software-v18/](../software-v18/README.md) | Original integration harness and the shared binary decoder core still imported by the current verifier. |
+| [docs/images/](images/) | [Desktop screenshots](images/desktop/), [optional LVZ screens](images/lvz/), [measurement plots](images/plots/) and the [intro diagram](images/kartpedal.svg). |
 
-Use [test results](TEST_RESULTS.md) for completed checks. Keep remaining actions in the [batch tracker](../TODO.md).
+## Private files
+
+Keep original recordings outside the checkout or under ignored `recordings/` or `imports/`. Keep one boot per logger restart. See the [outing folder example](KARTING_7.md#what-the-driver-hands-over).
+
+The desktop writes private settings and runs under `measurement/user-data/`. Import only the completed `exchange/` folder into Karting 7. Retain the surrounding run for troubleshooting and reprocessing. Do not commit originals, private exports or saved settings.

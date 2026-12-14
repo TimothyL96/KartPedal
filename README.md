@@ -1,41 +1,38 @@
-# KartPedal 🏎️
+# KartPedal
 
-[📚 Guides](docs/README.md) · [📋 Physical checks](TODO.md) · [🔗 Exchange v1](docs/ARCHITECTURE.md)
+![Shoe and shin sensors with a synthetic right ankle trace. The shaded interval has no usable measurement.](docs/images/kartpedal.svg)
 
-**One outing folder → calibrated ankle motion → Karting 7 analysis**
+**KartPedal records ankle motion for rental karting.** Two motion sensors on each recorded leg track how the shoe moves relative to the shin. After a stint, open the copied recordings to estimate ankle excursion in degrees and angular rate in degrees per second.
 
-KartPedal estimates heel-supported ankle excursion and angular rate from shoe and shin recordings on either leg. The desktop and CLI export the same reviewed clock evidence, gaps and uncertainty to Karting 7. A single logger remains useful for standalone diagnostics.
+One leg works on its own. Processing runs locally and offline after installation. GPS, video and LapViz are optional. [Karting 7](docs/KARTING_7.md#review-and-import) brings the measurements together with RaceBox, DJI footage, laps and HUD production.
 
-| Goal | Available route |
+[Install on Windows](docs/QUICK_START.md#install-on-another-windows-pc) · [Driver guide](docs/USER_GUIDE.md) · [Agent commands](docs/KARTING_7.md#what-the-processing-agent-does) · [All guides](docs/README.md)
+
+## Try it without hardware
+
+1. After [setup](docs/QUICK_START.md), double-click [Start KartPedal.cmd](Start%20KartPedal.cmd) and choose **Try synthetic demo**.
+2. Keep the example calibration windows. Select **Synchronize → Check quality**. Review each leg’s coverage, independent timing check and gaps.
+3. Choose **Export for Karting 7 → Open exchange folder**. Import the entire `exchange/` directory in Karting 7.
+
+![Synthetic left leg quality review showing logged marker checks, missing samples, ankle angle and angular rate](docs/images/desktop/quality.png)
+
+The screenshot shows the demo’s left leg with camera frame detection enabled. The default demo uses saved observations. In the right leg trace above, motion is unavailable from 63.30 s until tracking resumes at 65.05 s. A blank interval is different from a measured zero.
+
+## Process an outing
+
+| Starting point | Next step |
 | --- | --- |
-| Hand over a recording | [What to copy and what an agent processes](docs/KARTING_7.md) |
-| Prepare an outing | [Windows desktop](docs/USER_GUIDE.md#at-the-laptop) · [Headless CLI](docs/KARTING_7.md#what-the-processing-agent-does) |
-| Check a card or create an LVZ | [Windows desktop](docs/QUICK_START.md) |
-| Continue development | [Driver-led acceptance](TODO.md) |
+| Copied logger folders | [Open outing](docs/USER_GUIDE.md#at-the-laptop), confirm the stint and side, then review calibration and timing. |
+| Already in Karting 7 | [Prepare KartPedal SD copies](docs/KARTING_7.md#prepare-directly-from-karting-7) to check and link an exchange from the desk. |
+| Working with an agent | [Hand over the original files and notes](docs/KARTING_7.md#what-the-driver-hands-over). The CLI creates settings and verifies the export. |
+| Using LapViz or Resolve | [Try the optional LVZ workflow](docs/QUICK_START.md#optional-lvz-example) or [watch the synthetic edit](measurement/artifacts/final/review.mp4). |
 
-**Bench status · 15 December 2026.** Both bare XIAO ESP32-S3 Plus boards passed diagnostic USB flashing and heartbeat. Production firmware has been compiled. Sensor, storage, power, mounting and driving accuracy remain unqualified. [Continue the first-leg checks](docs/HARDWARE_FIRST_TEST.md)
+**Measurement limits.** The same ankle pose can correspond to different effort. Action labels are candidates. These sensors cannot establish pedal contact, brake pressure, pedal travel or throttle percentage. Without a verified clock fit, motion stays on the logger’s own timeline.
 
-**Standalone handoff.** Follow [exchange v1](docs/ARCHITECTURE.md) to export one or both legs without video, GPS or Studio. Open the exchange in [Karting 7 analysis](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md) to compare angle and angular rate alongside video and GPS. Keep camera stabilization and HUD production in Karting 7. [Open checks](TODO.md) track the remaining evidence.
+## Readiness
 
-![Estimated ankle excursion shown on a frame of the synthetic corner replay](measurement/evidence/edited-motion-frame.jpg)
+The [software checks](docs/TEST_RESULTS.md) use synthetic recordings. Two bare controllers passed diagnostic USB heartbeat checks. Sensor capture, storage, power, mounting and driving accuracy still require [first-leg qualification](docs/HARDWARE_FIRST_TEST.md). Follow the [physical acceptance stages](TODO.md) before wearable use.
 
-[Watch the 9.3 s edit](measurement/artifacts/final/review.mp4) · [Open the demo telemetry](measurement/artifacts/final/KartPedal.lvz) · [Get the transparent strip](measurement/artifacts/final/ankle-strip.mov)
+## Repository
 
-## Try the exchange on Windows
-
-[Install once](docs/QUICK_START.md), then launch [Start KartPedal.cmd](Start%20KartPedal.cmd). Choose **Try synthetic demo → Synchronize → Check quality**. Inspect both clocks and the missing intervals, then **Export for Karting 7 → Open exchange folder**. For real recordings choose **Open outing**. Keep the complete exchange directory together.
-
-## Try the optional LVZ demo on Windows
-
-1. Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). Select **LVZ tools → Load synthetic demo**, then **Process and export LVZ**.
-2. When **LVZ ready** appears, select **Show finished export folder**. Each run gets its own directory under `measurement/user-data/exports/`.
-3. In [LapViz Studio](https://lapviz.studio/), choose **Open a file** and select **KartPedal.lvz**. Select both laps and add **Right Ankle Excursion**. Compare the traces at the same distance.
-4. For the video example, put the [4:3 source](measurement/artifacts/outing/synthetic-camera.mp4) on Resolve track V1 and the [full-length strip](measurement/artifacts/final/ankle-strip.mov) on V2, aligned at their first frame. Link them before trimming. [Video walkthrough](docs/LAPVIZ_AND_VIDEO.md)
-
-## Where to go next
-
-📚 [All guides](docs/README.md) · 🔧 [Bench procedure](docs/HARDWARE_FIRST_TEST.md) · 📐 [Calibration](docs/CALIBRATION_AND_SYNC.md) · 🧪 [Test evidence](docs/TEST_RESULTS.md)
-
-The angle is heel-supported ankle excursion in degrees. A driver can change effort while holding the same pose. Brake force, pedal travel and throttle position remain outside this measurement.
-
-The [hardware arrival guide](docs/HARDWARE_FIRST_TEST.md) contains the wiring and physical acceptance gates. The original illustrated V18 manual and purchase records are kept in the owner's local project folder.
+[Folder map](docs/README.md#repository-map) · [Measurement software](measurement/README.md) · [Firmware](firmware/README.md) · [Exchange v1](docs/ARCHITECTURE.md#standalone-exchange-v1) · [Contributor checks](AGENTS.md)

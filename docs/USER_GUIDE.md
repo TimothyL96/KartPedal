@@ -1,6 +1,6 @@
-# 🏁 One outing, from bag to video
+# Record and review a karting stint
 
-Use this checklist after the first leg passes its [bench and stationary fit gates](HARDWARE_FIRST_TEST.md). Start with the side that qualified. A second side can join later.
+For a software-only trial, jump to [At the laptop](#at-the-laptop) and use the synthetic demo. For a physical outing, first complete the applicable [bench and stationary fit gates](HARDWARE_FIRST_TEST.md). Start with the side that qualified. A second side can join later.
 
 ## Night before and at the kart
 
@@ -18,7 +18,7 @@ Use this checklist after the first leg passes its [bench and stationary fit gate
 
 ## At the laptop
 
-![KartPedal outing preparation with keyboard focus on Open outing](images/outing.png)
+![KartPedal outing preparation with keyboard focus on Open outing](images/desktop/outing.png)
 
 For a first run, launch [KartPedal](../Start%20KartPedal.cmd), choose **Try synthetic demo** and keep the example settings. Select **Synchronize → Check quality → Export for Karting 7 → Open exchange folder**. The demo includes intentional losses. It uses a named synthetic reference for compatibility with the CLI example.
 
@@ -29,6 +29,12 @@ For a first run, launch [KartPedal](../Start%20KartPedal.cmd), choose **Try synt
 5. **Synchronize.** Use the options below. Choose **Save work** to preserve settings locally. To continue later choose **Open saved…** or a recent entry. If you moved the folder, use **Relink folder** and select the moved root. On a fingerprint mismatch restore the exact originals or begin again with the replacement recordings.
 6. **Check quality.** Review coverage and clock status for every side. Scroll through the marker checks, residuals, uncertainty, support limits, angle and rate. Traces are sampled for display. Tiny gaps may be narrower than a pixel. Check gap counts and the exported tables. **Edit timing** returns to the observations. Use **Cancel** or Esc during processing and allow the current operation to finish.
 7. **Export for Karting 7.** The review uses a temporary directory. Export rechecks the recording fingerprints and exchange before publishing the reviewed run in a fresh folder. Choose **Open exchange folder** and import that whole folder into [Karting 7](KARTING_7.md). Keep the surrounding run and originals for troubleshooting.
+
+### Read the quality screen
+
+![Synthetic left leg with a held-out LED check, reported losses and two motion traces](images/desktop/quality.png)
+
+In this camera example, the middle marker checks the clock independently. Read the estimated uncertainty alongside the residual. A small residual alone cannot remove frame timing uncertainty. The motion traces use elapsed time from the first committed sample. Blank intervals have no usable estimate.
 
 ### Choose the timing evidence
 

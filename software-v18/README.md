@@ -1,6 +1,6 @@
 # KartPedal V18 software slice
 
-**Archived first integration experiment.** The table and commands below refer to this original test harness. For the current raw measurement engine, endurance-tested streaming decoder, compiled firmware and Windows workflow, start at the [project home](../README.md) or [release results](../docs/TEST_RESULTS.md).
+**Shared decoder and original integration experiment.** Keep this folder beside `measurement/`. The current [stream verifier](../measurement/verify-stream.mjs) imports [the V18 core](kartpedal-v18-core.mjs) for metadata, CRC, header and record checks. The table and commands below refer to the original test harness. For current workflows see the [project home](../README.md) or [release results](../docs/TEST_RESULTS.md).
 
 The decoder reads a local V18 schema-v2 session directory. It validates headers, stream and boot identity, journal commits, event byte watermarks, payload CRCs, record ordering and flags. Recovery stops at the last verified contiguous block of each stream. A malformed journal line stops the global scan. Source files are opened read-only.
 

@@ -1,5 +1,7 @@
 # KartPedal measurement architecture
 
+[Repository map](README.md#repository-map) · [Processing modules](../measurement/README.md) · [Logger source](../firmware/README.md)
+
 ## Integration decision · 15 December 2026
 
 Keep two independent offline loggers, one shoe and one shin IMU per leg. Preserve V18 capture, journal recovery and the existing estimator. No phone, kart modification, RaceBox or pressure sensor is required. Treat V18 as the historical baseline. Follow the [roadmap](../TODO.md) for changes.

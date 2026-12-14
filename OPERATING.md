@@ -10,7 +10,9 @@ Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). Choose **Try syntheti
 | Identify, wire and flash one board | [Hardware arrival and first test](docs/HARDWARE_FIRST_TEST.md) |
 | Record and process a stint | [Everyday checklist](docs/USER_GUIDE.md) |
 | Calibrate and align the recorders | [Calibration and synchronization](docs/CALIBRATION_AND_SYNC.md) |
-| Compare laps and make the edit | [LapViz and video](docs/LAPVIZ_AND_VIDEO.md) |
+| Import an exchange or copied SD folders | [Karting 7 import and clock choices](docs/KARTING_7.md#review-and-import) |
+| Compare laps or prepare the HUD | [Karting 7 analysis desk](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md) |
+| Use the optional LVZ and strip | [LapViz and video](docs/LAPVIZ_AND_VIDEO.md) |
 | Recover from an error or lost marker | [Troubleshooting](docs/TROUBLESHOOTING.md) |
 
 [Project home](README.md) · [Verified results and remaining gates](docs/TEST_RESULTS.md)

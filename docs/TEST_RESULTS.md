@@ -25,7 +25,7 @@ All 17 tests also passed in a fresh GitHub checkout of `2bb4a09`. The checkout c
 
 | Release check | Observed result |
 |---|---|
-| Fresh desktop environment and normal launch | Installed the project Python requirements into a fresh local environment. Launched **Start KartPedal.cmd**, clicked **Load synthetic demo** and **Process and export LVZ**, and saw **LVZ ready**. [Inputs](images/desktop-inputs.jpg) · [Quality](images/desktop-quality.jpg) |
+| Fresh desktop environment and normal launch | Installed the project Python requirements into a fresh local environment. Launched **Start KartPedal.cmd**, clicked **Load synthetic demo** and **Process and export LVZ**, and saw **LVZ ready**. [Inputs](images/lvz/desktop-inputs.jpg) · [Quality](images/lvz/desktop-quality.jpg) |
 | Native LVZ | The GUI, CLI and reference outputs had identical content in every archive member. 14,400 foot rows at 100 Hz, 3,520 GPS rows at their own rate, two laps. Both motion files, event files and frame index also matched. [Integration evidence](../measurement/evidence/release-integration.json) |
 | Reproducible firmware | Two clean builds per side on this Windows path and toolchain. Application, bootloader, partitions and merged flash image all matched their same-side counterparts. L and R have distinct applications. Arduino CLI 1.2.2, ESP32 3.3.5 and pinned Bosch SensorAPI. [First hashes](../firmware/build/clean-1.sha256) · [Second hashes](../firmware/build/clean-2.sha256) |
 | Firmware contract and pin review | The compiled host codec reproduced the 108-byte original golden fixture byte-for-byte. Host tests covered the FIFO parser, button classification and cached SD diagnostic success/failure. Replays performed one probe per boot. Source pin assignments matched the V18 wiring table. [Host test](../firmware/codec_test.cpp) · [Wiring](HARDWARE_FIRST_TEST.md) |
@@ -121,7 +121,7 @@ Eleven synchronization tests cover camera PTS, split and stopped chapters, check
 
 ## Desktop and exchange review · 15 December 2026
 
-Five Tk tests exercise the real writer, cancellation, failed holdout on one side, post-review source mutation, legacy LED settings, refit selection, relinking and first-lit frame stepping. [Start screen](images/outing.png) and [driver workflow](USER_GUIDE.md#at-the-laptop). Inspection at 1030 × 780, 720 × 700 and a 720 × 510 ready state covered light and dark themes, focus traversal, scrolling, partial recordings and recovery. Narrow marker controls and near-zero axis labels were corrected. No assistive technology or field session was used.
+Five Tk tests exercise the real writer, cancellation, failed holdout on one side, post-review source mutation, legacy LED settings, refit selection, relinking and first-lit frame stepping. [Start screen](images/desktop/outing.png) and [driver workflow](USER_GUIDE.md#at-the-laptop). Inspection at 1030 × 780, 720 × 700 and a 720 × 510 ready state covered light and dark themes, focus traversal, scrolling, partial recordings and recovery. Narrow marker controls and near-zero axis labels were corrected. No assistive technology or field session was used.
 
 A visible two-leg demo and fresh headless export produced 20 byte-identical files including the manifest. Normalizing numeric action bounds and calibration key order removed a digest mismatch between equivalent settings. Both copies passed 11 Karting 7 wearable tests each. The optional LVZ keeps its original profile digest when no mount ID is present.
 

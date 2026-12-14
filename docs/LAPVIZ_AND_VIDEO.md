@@ -20,7 +20,7 @@ KartPedal’s LVZ contains telemetry. If you want to see the drive alongside it,
 | Left / Right **Quality Code** | 0–3, step | 0 valid, 1 missing or timing uncertain, 2 reacquiring pose, 3 excessive off-axis movement. These are reason codes, not a probability. |
 | **Latitude**, **Longitude**, **GPS Speed**, **Distance** | degrees, degrees, km/h, m | Independent RaceBox samples inside the aligned window. Demo rate ≈25 Hz. Distance accumulates along the GPS path. A long GPS outage makes the subsequent cumulative distance unknown. |
 
-![Estimated right-ankle excursion with threshold crossings and a real missing interval in the synthetic export](images/motion-and-gaps.png)
+![Estimated right-ankle excursion with threshold crossings and a real missing interval in the synthetic export](images/plots/motion-and-gaps.png)
 
 At **30.773 s** the estimated right angle first crossed the 3° onset threshold. It remained above threshold long enough to confirm at **30.820 s**. On return through 1.5°, the corresponding times were **33.071 s** and **33.120 s**. Use `crossing_s` for timing comparisons and retain `confirmed_s` to show the decision delay. A gap interrupts the dwell. The second graph shows the missing measurements followed by pose reacquisition. A blank cannot support a claim that the driver released the pedal. [Right-side events](../measurement/artifacts/final/R-events.json)
 

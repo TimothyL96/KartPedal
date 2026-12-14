@@ -10,9 +10,11 @@
 4. For each leg, enter each start and end in its labelled pair. Choose **Video seconds** for seconds on the selected camera reference or **Logger seconds** for MCU seconds. In the supplied right logger, neutral runs from 1.800 to 5.000 s, common rocking from 5.550 to 11.201 s, and its positive segment from 5.550 to 5.820 s.
 5. On the same device and confirmed identical mounting, select a saved profile and enter a **fresh 1–60 s neutral interval**. Device, side, configuration and neutral orientation must agree. For v1 reuse, assign a mount ID at full calibration and supply that ID again with the profile. Repeat full calibration for legacy profiles without mount identity. Remove the saved profile and perform full calibration after a refit, changed sign or failed neutral check.
 
-![Optional LVZ right foot tab with the three calibration intervals for the synthetic recording](images/desktop-calibration.jpg)
+![Left leg calibration with gyro traces and the three highlighted intervals](images/desktop/calibration.png)
 
-![Measured neutral gyro noise from the synthetic right sensors, and timing residual versus uncertainty](images/calibration-and-time.png)
+The screenshot uses the synthetic **left** leg. The times in step 4 belong to the **right** leg. Each logger has its own origin. Use the observed windows for that leg. [Optional LVZ controls](images/lvz/desktop-calibration.jpg)
+
+![Measured neutral gyro noise from the synthetic right sensors, and timing residual versus uncertainty](images/plots/calibration-and-time.png)
 
 **Reading the example.** The right shoe’s neutral gyro noise was 0.188°/s at the 95th percentile, the shin’s 0.151°/s. Both pivot fits were accepted. The fresh-calibration stillness test rejects noise above 2°/s or mean gravity magnitude more than 0.08 g from 1 g. A rejected interval calls for checking the video, sensor identity and mount. [Right calibration profile](../measurement/artifacts/final/R-profile.json)
 
@@ -28,6 +30,10 @@ Use one uninterrupted calibration sequence. Missing, clipped or uncertain sample
 | **Video seconds** | Keep calibration inside the checked camera fit. Calibration evidence retains the original observations and reference ID. Conversion to MCU seconds happens once. A failed fit blocks video calibration. Supply independently observed logger windows for local motion. |
 
 The exporter reads original frame ticks and time base. The longest preceding frame interval at the selected rises sets the resolution. Verify continuity independently. Adjacent chapter offsets must match the preceding last frame plus nominal frame period within 1 ms. Never bridge stops, timestamp discontinuities or edits with guessed offsets. Use one continuous reference per exchange and handle edit spans in [Karting 7](KARTING_7.md#job-fields-and-clock-boundaries).
+
+![Camera frame setup for the left logger with the synthetic LED and three pulse IDs](images/desktop/camera.png)
+
+**Worked example.** In the synthetic demo, set **Clock** to **camera** and choose **Camera frames** on the left. Choose the supplied clip, leave the offset at zero and enable **Detect LED**. The example rectangle is `26,23,14,14` in source pixels. Enter `start,check,end` in observed order. The three rises appear at frames 6, 3677 and 7145. The middle observation at 73.54 s checks the fit independently. On real footage select the filmed LED and use the actual logged IDs.
 
 **Check quality** reports timing per side. Exchange uncertainty includes observation resolution, maximum marker residual, worst sensor uncertainty and 5 ms for grid sampling. Require a total within 50 ms and inspect the first, independent middle and final cues visually. A fit remains an estimate pending FIFO hardware validation. Without a fit only local motion is available.
 

@@ -9,6 +9,23 @@
 3. Choose **Export for Karting 7 → Open exchange folder**. Keep the entire directory with its manifest, intervals and side folders. Retain the surrounding run privately. [How to import](KARTING_7.md#review-and-import)
 4. For real data select **Open outing** and follow the [desktop guide](USER_GUIDE.md#at-the-laptop). A bench recording without calibration can still be scanned. To run without a window use the [outing CLI](KARTING_7.md#what-the-processing-agent-does).
 
+### What to keep
+
+A desktop exchange run appears under `measurement/user-data/exports/<run>/`.
+
+```text
+<run>/
+  settings.json       Reopen the reviewed settings
+  quality.json        Inspect integrity, coverage and warnings
+  exchange/           Select this entire folder in Karting 7
+    manifest.json     Reference, sides, units and checksums
+    intervals.csv     Supported joint candidates, if any
+    L/                Left measurements and clock evidence, if recorded
+    R/                Right measurements and clock evidence, if recorded
+```
+
+This is a partial listing. Keep the whole run and the original recordings. Use [Ankle timing](KARTING_7.md#select-ankle-timing) to select the correct reference. The [full file contract](ARCHITECTURE.md#standalone-exchange-v1) describes each table.
+
 ## Optional LVZ example
 
 **Double-click [Start KartPedal.cmd](../Start%20KartPedal.cmd).** Choose **LVZ tools**. The launcher selects the project’s Python environment. The demo already includes both SD trees, a camera clip, a RaceBox-format file and filmed marker locations.
@@ -18,11 +35,11 @@
 3. Look for **LVZ ready** and select **Show finished export folder**. Expect 14,157 valid left and 14,078 valid right samples out of 14,400 rows in this fixture. Its intentional gap tests how missing data travels through the workflow.
 4. Open **KartPedal.lvz** using **Open a file** in [LapViz Studio](https://lapviz.studio/). For the video result, [play the prepared edit](../measurement/artifacts/final/review.mp4). To make a strip from a new export, follow [LapViz and video](LAPVIZ_AND_VIDEO.md).
 
-![Actual Inputs tab with the supplied recording loaded](images/desktop-inputs.jpg)
+![Actual Inputs tab with the supplied recording loaded](images/lvz/desktop-inputs.jpg)
 
 For a first bench recording, select **Single logger only**, choose one SD folder and enter calibration intervals in **Logger seconds**. The LVZ uses that foot’s own clock. **Camera-aligned** adds the clip and marker controls for synchronized playback. Switching timelines keeps your camera entries in the open form.
 
-## Files you will see
+## Files in an LVZ run
 
 | File in the new export | What to open it for |
 |---|---|
