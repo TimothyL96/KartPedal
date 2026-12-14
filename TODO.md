@@ -2,20 +2,13 @@
 
 See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md) and the [bench checklist](docs/HARDWARE_FIRST_TEST.md) for completed work and acceptance criteria. The driver owns all physical checks. Both bare boards have passed diagnostic USB heartbeat only.
 
-**End goal**  One private outing folder → reviewed calibration and clocks → one desktop or CLI export → verified Karting 7 analysis. A single logger still works independently.
+## Software
 
-[Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
+No open software tasks. S01–S06 are verified in the [release results](docs/TEST_RESULTS.md). For the completed workflow use the [desktop](docs/USER_GUIDE.md#at-the-laptop) or [headless handoff](docs/KARTING_7.md).
 
-**Software sequence**  S06.
+## Driver-led acceptance
 
-**Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
-
-## S06 · Release and repeatability
-
-A new checkout must reproduce the workflow with the documented prerequisites and private outputs.
-
-- [ ] Repeat the [software suite](AGENTS.md) and long synthetic export. Record duration, memory, coverage, throughput and regressions against [existing evidence](docs/TEST_RESULTS.md). Verify recovery from cancellation, low space and interrupted input. Check private artifacts, paths and identifiers stay out of Git.
-- [ ] Verify installation, demo, real-job template and upgrade from saved settings. Update the guide index and operator workflow to match the shipped interface. Record software evidence separately from H1–H4 and list any remaining physical acceptance gaps.
+Next is H1 on one logger. Keep H2 and H3 gated on the physical evidence. H4 is optional.
 
 ## H1 · Qualify one logger
 

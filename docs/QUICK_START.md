@@ -39,7 +39,7 @@ Only recorded sides get side files. The app saves each export under `measurement
 
 For a GitHub checkout, use Git for Windows with Git LFS and run `git lfs pull` from the project root. The full-length transparent demonstration is stored in LFS. The LVZ and short review MP4 are regular repository files.
 
-If Git for Windows 2.45.1 reports **“Clone succeeded, but checkout failed”** with an active `post-checkout` hook, open PowerShell in that freshly cloned folder before making any edits. These commands finish the checkout with clone protection enabled.
+If Git reports **“Clone succeeded, but checkout failed”** with an active `post-checkout` hook, leave clone protection enabled. In the untouched new clone, run `git status --short`. If clean and files are present, continue with `git lfs pull`. Inspect the hook and verify it belongs to Git LFS. If tracked files are missing, restore only in a fresh clone with no local edits.
 
 ~~~powershell
 git restore --source=HEAD --staged --worktree -- .
@@ -56,6 +56,19 @@ node --version
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r measurement\requirements.txt
 .\.venv\Scripts\python.exe -B -c "import tkinter,numpy,scipy,numba,PIL,cv2,imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_version())"
+~~~
+
+For an offline installation, on a connected Windows machine with the same Python version and architecture, download the wheel set once. Keep it outside the checkout.
+
+~~~powershell
+python -m pip download --only-binary=:all: -r measurement/requirements.txt -d ../kartpedal-wheels
+~~~
+
+Copy that directory alongside the offline checkout. With Python, Tcl/Tk and Node already installed, create the environment as above and replace the install command with the following.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links ../kartpedal-wheels -r measurement/requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ~~~
 
 Launch the app again. [If startup fails](TROUBLESHOOTING.md)

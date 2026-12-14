@@ -1,4 +1,19 @@
-# ✅ Pre-hardware release results
+# ✅ Software release results
+
+## Release verification · 15 December 2026
+
+**S01–S06 software checks passed with generated recordings.** [Outing preparation](#outing-preparation-and-timing--15-december-2026) · [Desktop evidence](#desktop-and-exchange-review--15-december-2026) · [Karting 7 interoperability](#karting-7-interoperability--15-december-2026). Start [H1 on one logger](HARDWARE_FIRST_TEST.md) before any wearable trial. No physical devices were accessed during this review.
+
+| Check | Result |
+|---|---|
+| Installation | Windows, Python 3.12.7 with Tk, Node 24.24.0. Clean environment, binary wheels, pip check, FFmpeg 4.2.2. The clone reported a Git LFS post-checkout warning. The working tree was intact, LFS pull succeeded with clone protection enabled, the CLI example verified and five desktop tests passed there. A second environment installed from 15 local wheels with `--no-index`, passed pip check and exported the demo. |
+| Regression | 40 discovered measurement tests and 17 legacy tests in a disposable copy passed. The eight archived synthetic side/mount scores reproduced the reference report byte for byte. The 89-test Karting 7 run included the actual desktop exchange, CLI bridge and Chromium. |
+| Recovery | Exercised relinking, changed inputs, unselected boot protection, invalid paths and units, missing tables, cancellation during file hashing, staging, preview and bridge import, damaged journals and failed holdout. Simulated insufficient free space and a disk-full error during publication. Failed exports left no destination. A forced process kill may leave unpublished scratch data. |
+| Endurance | The [benchmark command](#endurance-and-handoff) processed 13,500 synthetic seconds from one logger. 2,699,917 native samples in 30.20 s (about 89,400 samples/s), 157.5 MiB combined working set sampled at 100 ms. Decode 3.13 s, estimate 7.11 s, table writing 15.33 s. Previous v1 measurement 29.54 s and 150.5 MiB. The current path adds source and package checks. Timings are single observations. |
+| Coverage | 1,350,091 local rows, 1,349,424 valid (99.951%), 113 missing or uncertain, 545 reacquiring, 9 off axis. Unchanged counts. The actual reader loaded all rows and returned no aligned readings or joint intervals for this unreferenced recording. This is software coverage, separate from physical freshness. |
+| Privacy | Git ignore checks covered `recordings/`, `imports/` and private runs under `measurement/user-data/`. Only the historical synthetic benchmark is tracked under user-data. No recording, installation, generated exchange, device build or local settings were added. |
+
+## Earlier release evidence
 
 **27 November 2026 · Windows.** The release passed its software checks using synthetic SD recordings. The results below describe that release.
 
@@ -93,14 +108,14 @@ At the start of this review the desktop exported LVZ. Exchange v1 ran from the C
 
 ## Dependency review · 15 December 2026
 
-The GitHub Dependabot API listed 54 open alerts against Pillow 10.4.0 in `measurement/requirements.txt` (4 critical, 34 high, 16 medium). All listed fixes are covered by the 13.0.0 pin. The desktop thumbnails decoded arrays and the strip draws on new RGBA buffers. Regression reads a bundled PNG. No direct FPX, TIFF, EPS or PDF import is required. Use trusted original media, a private output folder and a trusted Python and Node installation. Alert coverage does not certify bundled codecs, system tools or all transitive dependencies.
+The GitHub Dependabot API listed 54 open alerts against Pillow 10.4.0 in `measurement/requirements.txt` (4 critical, 34 high, 16 medium). All listed fixes are covered by the 13.0.0 pin. The desktop generates thumbnails from decoded arrays and the strip draws on new RGBA buffers. Regression reads a bundled PNG. No direct FPX, TIFF, EPS or PDF import is required. Use trusted original media, a private output folder and a trusted Python and Node installation. Alert coverage does not certify bundled codecs, system tools or all transitive dependencies.
 
 The Python 3.12 Windows wheel installed, pip check passed, seven baseline tests and 17 disposable legacy regressions passed, including GUI LVZ and transparent video checks. The imaging smoke test exercises scaling and alpha text with the updated library.
 
 
 ## Outing preparation and timing · 15 December 2026
 
-After the Pillow push, a fresh Dependabot API query returned zero open alerts. Seven outing tests passed for discovery, duplicate and damaged boots, relinking, legacy settings, wrong units and sides, cancellation, low space, mutation before publication and the single-side CLI. The synthetic scan found both boots and their three rises, one camera clip and the RaceBox CSV. The original-file right LED example produced 14,147 valid rows with estimated uncertainty 25.236 ms and drift −66.996 ppm.
+After the Pillow push, a fresh Dependabot API query returned zero open alerts. The initial seven outing tests passed for discovery, duplicate and damaged boots, relinking, legacy settings, wrong units and sides, cancellation, low space, mutation before publication and the single-side CLI. The synthetic scan found both boots and their three rises, one camera clip and the RaceBox CSV. The original-file right LED example produced 14,147 valid rows with estimated uncertainty 25.236 ms and drift −66.996 ppm.
 
 Eleven synchronization tests cover camera PTS, split and stopped chapters, checked window conversion, failed holdout, profile and calibration boundaries, missing evidence and interruption. See [calibration checks](CALIBRATION_AND_SYNC.md). Physical FIFO latency, motion accuracy and actual event classes remain unqualified.
 
@@ -112,7 +127,7 @@ A visible two-leg demo and fresh headless export produced 20 byte-identical file
 
 ## Karting 7 interoperability · 15 December 2026
 
-The reader changes in `53ed62b` and `2b5144e` and direct intake in `4747c88` passed 89 Karting 7 tests without skips. Enable the producer, browser and bridge checks in [AGENTS.md](../AGENTS.md). The selected real desktop application exported the synthetic example. First-generation v1 resolution metadata was checked separately.
+The reader changes in `53ed62b` and `2b5144e` and direct intake in `4747c88` passed 89 Karting 7 tests without skips. Enable the producer, browser and bridge checks in [AGENTS.md](../AGENTS.md). The native desktop exported the synthetic example. First-generation v1 resolution metadata was checked separately.
 
 | Generated evidence | Result |
 |---|---|

@@ -1,6 +1,6 @@
 # KartPedal 🏎️
 
-[📚 Guides](docs/README.md) · [📋 Open batches](TODO.md) · [🔗 Exchange v1](docs/ARCHITECTURE.md)
+[📚 Guides](docs/README.md) · [📋 Physical checks](TODO.md) · [🔗 Exchange v1](docs/ARCHITECTURE.md)
 
 **One outing folder → calibrated ankle motion → Karting 7 analysis**
 
@@ -11,7 +11,7 @@ KartPedal estimates heel-supported ankle excursion and angular rate from shoe an
 | Hand over a recording | [What to copy and what an agent processes](docs/KARTING_7.md) |
 | Prepare an outing | [Windows desktop](docs/USER_GUIDE.md#at-the-laptop) · [Headless CLI](docs/KARTING_7.md#what-the-processing-agent-does) |
 | Check a card or create an LVZ | [Windows desktop](docs/QUICK_START.md) |
-| Continue development | [Software and physical batches](TODO.md) |
+| Continue development | [Driver-led acceptance](TODO.md) |
 
 **Bench status · 15 December 2026.** Both bare XIAO ESP32-S3 Plus boards passed diagnostic USB flashing and heartbeat. Production firmware has been compiled. Sensor, storage, power, mounting and driving accuracy remain unqualified. [Continue the first-leg checks](docs/HARDWARE_FIRST_TEST.md)
 

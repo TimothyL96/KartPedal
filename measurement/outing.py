@@ -125,11 +125,11 @@ def _files(job, root):
         yield 'gps', _inside(root, job['gps']['file'])
 
 
-def _fingerprint(job, root, *, extend=False):
+def _fingerprint(job, root, *, extend=False, cancel=None):
     hashes, cache = {}, {}
     for key, p in _files(job, root):
         if p not in cache:
-            cache[p] = pipeline.digest(p)
+            cache[p] = pipeline.digest(p, cancel)
         hashes[key] = cache[p]
     expected = job.get('fingerprints', {})
     for key in sorted(expected.keys() | hashes.keys()):
@@ -154,7 +154,7 @@ def prepare(root, selections, session_id='', cancel=None):
         ids.add(item['boot'].casefold())
         job['legs'][side] = dict(directory=item['path'], window_clock='Logger seconds')
         job['synthetic'] |= item['synthetic']
-    job['fingerprints'] = _fingerprint(job, root)
+    job['fingerprints'] = _fingerprint(job, root, cancel=cancel)
     return job
 
 
@@ -163,7 +163,7 @@ def _numbers(values, n):
         type(v) in (int,float) and math.isfinite(v) for v in values)
 
 
-def validate_job(job, root, destination=None):
+def validate_job(job, root, destination=None, *, cancel=None):
     root = Path(root).resolve(strict=True)
     _check(job.get('legs') and set(job['legs']) <= {'L','R'}, 'Choose one or both legs')
     _check(job.get('grid_hz',100) == 100 and type(job.get('synthetic',False)) is bool,
@@ -222,10 +222,10 @@ def validate_job(job, root, destination=None):
                'Insufficient disk space for staging and exchange. Free space and retry.')
         with tempfile.TemporaryFile(dir=parent):
             pass
-    return _fingerprint(job, root, extend=True)
+    return _fingerprint(job, root, extend=True, cancel=cancel)
 
 
-def save_job(job, root, path):
+def save_job(job, root, path, *, cancel=None):
     root, path = Path(root).resolve(), Path(path).resolve()
     pipeline.protect_recordings(path)
     _check(not any(path.is_relative_to(_inside(root, l['directory'])) for l in job['legs'].values()),
@@ -235,13 +235,14 @@ def save_job(job, root, path):
         location = os.path.relpath(root, path.parent)
     except ValueError:
         location = str(root)
-    snapshot = dict(job, fingerprints=_fingerprint(job, root, extend=True), outing_root=location, outing_version=1)
+    snapshot = dict(job, fingerprints=_fingerprint(job, root, extend=True, cancel=cancel), outing_root=location, outing_version=1)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(snapshot, allow_nan=False, indent=2)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
         tmp = Path(file.name)
     try:
         tmp.write_text(data, encoding='utf8')
+        pipeline.check_cancel(cancel)
         # Windows rename is exclusive. Hard-link publication is exclusive on POSIX.
         if os.name == 'nt':
             tmp.rename(path)
@@ -251,7 +252,7 @@ def save_job(job, root, path):
         tmp.unlink(missing_ok=True)
 
 
-def load_job(path, root=None):
+def load_job(path, root=None, *, cancel=None):
     path = Path(path).resolve()
     job = json.loads(path.read_text(encoding='utf-8-sig'))
     _check(isinstance(job, dict) and isinstance(job.get('legs'), dict) and job['legs']
@@ -288,7 +289,7 @@ def load_job(path, root=None):
         job['video'] = _inside(root, job['video']).relative_to(root).as_posix()
     if (job.get('gps') or {}).get('file'):
         job['gps']['file'] = _inside(root, job['gps']['file']).relative_to(root).as_posix()
-    job['fingerprints'] = _fingerprint(job, root)
+    job['fingerprints'] = _fingerprint(job, root, cancel=cancel)
     if legacy:
         job['synthetic'] = bool(job.get('synthetic')) or any(
             _inspect(root, root/v['directory'], verify=False)['synthetic'] for v in job['legs'].values())
@@ -299,10 +300,10 @@ def export(job, root, destination, notify=print, cancel=None):
     root = Path(root).resolve()
     pipeline.check_cancel(cancel)
     notify('Checking recording fingerprints and free space')
-    checked = dict(job, fingerprints=validate_job(job, root, destination))
+    checked = dict(job, fingerprints=validate_job(job, root, destination, cancel=cancel))
     def final_check(out):
         notify('Checking originals before publication')
-        _fingerprint(checked, root)
+        _fingerprint(checked, root, cancel=cancel)
         _check(not Path(destination).exists(), 'Destination already exists')
         pipeline.save(out/'settings.json', dict(checked, outing_root=str(root), outing_version=1))
     return pipeline.run(checked, root, destination, notify, standalone=True,

@@ -1,6 +1,8 @@
 """Private outing folder, CLI, and recovery tests using copied synthetic boots."""
 import contextlib
 import io
+import errno
+import hashlib
 import json
 import shutil
 import tempfile
@@ -128,6 +130,23 @@ class Outing(unittest.TestCase):
             outing.export(job, self.root, self.out, change)
         self.assertFalse(self.out.exists())
         self.assertFalse(list(self.base.glob('.kartpedal-*')))
+
+    def test_camera_hash_cancel_and_disk_failure(self):
+        camera = self.root/'original.mp4'
+        camera.write_bytes(bytes(5 * 1024 * 1024))
+        job = dict(self.job(), video=camera.name)
+        stop = threading.Event()
+        with patch.object(stop, 'is_set', side_effect=[False,True]):
+            with self.assertRaises(InterruptedError):
+                outing.pipeline.digest(camera, stop)
+        self.assertEqual(outing.pipeline.digest(camera), hashlib.sha256(camera.read_bytes()).hexdigest())
+        # Fail after staging begins, even though preflight reported adequate space.
+        with patch('exchange.publish', side_effect=OSError(errno.ENOSPC,'disk full')):
+            with self.assertRaisesRegex(OSError,'disk full'):
+                outing.export(job,self.root,self.out,lambda _:None)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(list(self.base.glob('.kartpedal-*')))
+        self.assertEqual(self.job()['fingerprints'], job['fingerprints'])
 
     def test_headless_cancel(self):
         signal = self.base/'cancel'

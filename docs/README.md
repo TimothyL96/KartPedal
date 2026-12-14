@@ -13,7 +13,7 @@
 | Choosing calibration windows or matching markers | [Calibration and synchronization, with worked examples](CALIBRATION_AND_SYNC.md) |
 | Reading angle, timing, gaps or a lap comparison | [Telemetry, LapViz and the Resolve edit](LAPVIZ_AND_VIDEO.md) |
 | A diagnostic fails or a recording is incomplete | [Troubleshooting and recovery](TROUBLESHOOTING.md) |
-| Reproducing the engineering checks | [Architecture](ARCHITECTURE.md) · [Release results and open gates](TEST_RESULTS.md) |
+| Reproducing the engineering checks | [Architecture](ARCHITECTURE.md) · [Software release checks and physical gates](TEST_RESULTS.md) |
 
 ## Ownership and handoff
 

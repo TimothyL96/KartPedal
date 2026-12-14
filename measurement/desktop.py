@@ -317,7 +317,7 @@ class Desk:
 
     def resume(self, path, root=None):
         def load(cancel):
-            job, base = outing.load_job(path, root)
+            job, base = outing.load_job(path, root, cancel=cancel)
             # An older job may share only a drive root. Never crawl it implicitly.
             videos = [job["video"]] if job.get("video") else []
             for leg in job["legs"].values():
@@ -439,7 +439,7 @@ class Desk:
         path = self.state / "outings" / (stamp() + ".json")
 
         def persist(notify, cancel):
-            outing.save_job(job, self.base, path)
+            outing.save_job(job, self.base, path, cancel=cancel)
             return path
 
         def ready(saved):
@@ -542,7 +542,7 @@ class Desk:
     def publish(self):
         def check(notify, cancel):
             notify("Rechecking the original files and exchange checksums…")
-            outing.validate_job(self.reviewed_job, self.base)
+            outing.validate_job(self.reviewed_job, self.base, cancel=cancel)
             package_check.validate(self.run / "exchange")
             if read_json(self.run / "exchange" / "manifest.json") != self.manifest:
                 raise ValueError("The reviewed package changed. Edit timing and check quality again.")

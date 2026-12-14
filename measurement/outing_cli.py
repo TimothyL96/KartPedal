@@ -92,9 +92,9 @@ def make_job(a, cancel):
             raise ValueError('Confirm at least three cycles, role and evidence or omit --action')
         leg.update(assignment=role, action_window_s=[float(start),float(end)],
                    geometry=dict(cycles=int(count), evidence=evidence, positive_verified=True, mount_checked=True))
-    outing.validate_job(job, a.root)
+    outing.validate_job(job, a.root, cancel=cancel)
     pipeline.check_cancel(cancel)
-    outing.save_job(job, a.root, a.settings)
+    outing.save_job(job, a.root, a.settings, cancel=cancel)
     return dict(settings=str(a.settings), session_id=job['session_id'], sides=list(legs), synthetic=job['synthetic'])
 
 
@@ -119,7 +119,7 @@ def main(argv=None):
         elif a.command == 'verify':
             data = validate(a.exchange)
         else:
-            job, root = outing.load_job(a.settings, a.root)
+            job, root = outing.load_job(a.settings, a.root, cancel=cancel)
             report = outing.export(job, root, a.output, lambda msg: print(msg,file=sys.stderr,flush=True), cancel)
             package = a.output/'exchange'
             data = dict(exchange=str(package), warnings=report['warnings'], legs={})

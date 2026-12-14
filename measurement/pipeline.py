@@ -16,8 +16,16 @@ from markers import detect,logged_edges
 
 HERE=Path(__file__).resolve().parent
 PROJECT=HERE.parent
-def digest(path):
-    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def digest(path, cancel=None):
+    # Large camera originals can take minutes to hash on removable storage.
+    result = hashlib.sha256()
+    with path.open('rb') as f:
+        while block := f.read(4 * 1024 * 1024):
+            check_cancel(cancel)
+            result.update(block)
+    return result.hexdigest()
+
+
 def save(path,value):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,delete=False) as f:
@@ -86,7 +94,7 @@ def run(job,base,destination,notify=print, *, standalone=False,prepublish=None,c
         video=None;duration=job.get('duration')
         if not standalone and job.get('video'):
             notify('Indexing original video presentation times');p=(base/job['video']).resolve()
-            video=index_clip(p,out/'source-frames.csv');duration=video['duration'];sources[str(p)]=digest(p)
+            video=index_clip(p,out/'source-frames.csv');duration=video['duration'];sources[str(p)]=digest(p, cancel)
         device_only=bool(job.get('device_only'))
         if device_only and (video or len(raw)!=1 or (job.get('gps') or {}).get('anchors')):
             raise ValueError("Logger-only export uses a single foot. Remove the video and GPS anchor pairs or select camera alignment.")
@@ -100,7 +108,7 @@ def run(job,base,destination,notify=print, *, standalone=False,prepublish=None,c
             qc=verify_raw(src,stage,cancel);stages[s+'_decode_s']=time.perf_counter()-tick
             if qc['issues']:raise ValueError(f"{s} integrity check failed: "+'; '.join(qc['issues'])+". Keep the card original and inspect the journal.")
             for p in src.iterdir():
-                if p.is_file() and p.suffix in ('.bin','.json','.jsonl'):sources[str(p)]=digest(p)
+                if p.is_file() and p.suffix in ('.bin','.json','.jsonl'):sources[str(p)]=digest(p, cancel)
             profile=json.loads((base/settings['profile']).read_text()) if settings.get('profile') else None
             notify(f'{s} • Fitting sensor clocks, calibrating and estimating ankle motion')
             tick=time.perf_counter();motion[s]=out/(s+'-motion.f32')
@@ -121,7 +129,7 @@ def run(job,base,destination,notify=print, *, standalone=False,prepublish=None,c
                     raise ValueError("Check MCU timestamps. Expected a single boot up to 24 hours")
                 if standalone:
                     prepared=timing(stage,{},(lo,hi),independent=True)
-                    settings,fit,issue=prepare(settings,job,stage,prepared[0],base,out,cache,sources,digest,notify,cancel)
+                    settings,fit,issue=prepare(settings,job,stage,prepared[0],base,out,cache,sources,lambda p: digest(p, cancel),notify,cancel)
                     if fit and settings.get('camera_evidence'):
                         check_camera_origin(camera_evidence,settings['camera_evidence'])
                         camera_evidence=settings['camera_evidence']
