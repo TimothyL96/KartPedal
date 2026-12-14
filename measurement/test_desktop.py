@@ -11,6 +11,7 @@ from unittest.mock import patch
 from desktop import Desk, HERE
 from desktop_review import read_json
 import package_check
+from app import pick_led
 
 SOURCE = HERE / "artifacts" / "outing"
 
@@ -139,3 +140,18 @@ class Desktop(unittest.TestCase):
         form.refit.set(True)
         self.assertTrue(a.value()["legs"]["L"]["refit"])
 
+    def test_first_lit_picker(self):
+        selected = []
+        self.root.deiconify()
+        self.root.update()
+        pick_led(self.root, SOURCE / "synthetic-camera.mp4", selected.append, frame_only=True)
+        self.root.update()
+        window = next(child for child in self.root.winfo_children() if isinstance(child, tk.Toplevel))
+        keys = {button.cget("text"): button for bar in window.winfo_children()
+                for button in bar.winfo_children() if button.winfo_class() == "TButton"}
+        for _ in range(7):
+            keys["Next"].invoke()
+        keys["Previous"].invoke()
+        keys["Use frame"].invoke()
+        self.assertEqual(selected, [6])
+        self.assertFalse(window.winfo_exists())

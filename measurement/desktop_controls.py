@@ -350,4 +350,3 @@ class Chapter:
                     n = int(frame.get())
                     chapter["frames"][key] = n if role.get() == "auto" else dict(frame=n, role=role.get())
         return chapter
-
