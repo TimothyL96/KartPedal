@@ -1,5 +1,11 @@
 # KartPedal 🏎️
 
+[📚 Guides](docs/README.md) · [📋 Open batches](TODO.md) · [🔗 Exchange v1](docs/ARCHITECTURE.md)
+
+**H1 Logging → H2 Fit → H3 Motion validation → H4 Optional pressure study**
+
+Software dependency review can proceed in parallel. The driver handles the physical checks.
+
 See when each foot moves through a corner. KartPedal takes the raw six-axis recordings from a shoe and a shin, estimates their relative angle and puts that trace alongside speed and lap distance in LapViz Studio. A transparent ankle strip carries the same measurements into a video edit.
 
 **The desktop exports LVZ. The standalone processor exports KartPedal v1 for Karting 7.** The optional DJI clip supplies a clock. A filmed LED flash identifies the same instant in the logger and the video. The clip stays separate, so you can open it beside the telemetry in Studio or use it in a later edit. [How the flashes are matched](docs/CALIBRATION_AND_SYNC.md)
@@ -21,15 +27,7 @@ See when each foot moves through a corner. KartPedal takes the raw six-axis reco
 
 ## Where to go next
 
-| When | Open |
-|---|---|
-| First launch or a fresh PC | [Quick start and installation](docs/QUICK_START.md) |
-| The parcel arrives | [First hardware test, wiring and side-specific flashing](docs/HARDWARE_FIRST_TEST.md) |
-| Packing for practice or processing a card | [Track and desktop checklist](docs/USER_GUIDE.md) |
-| Choosing calibration windows or matching markers | [Calibration and synchronization, with worked examples](docs/CALIBRATION_AND_SYNC.md) |
-| Reading angle, timing, gaps or a lap comparison | [Telemetry, LapViz and the Resolve edit](docs/LAPVIZ_AND_VIDEO.md) |
-| A diagnostic fails or a recording is incomplete | [Troubleshooting and recovery](docs/TROUBLESHOOTING.md) |
-| Reproducing the engineering checks | [Architecture](docs/ARCHITECTURE.md) · [Release results and open gates](docs/TEST_RESULTS.md) |
+📚 [All guides](docs/README.md) · 🔧 [Bench procedure](docs/HARDWARE_FIRST_TEST.md) · 📐 [Calibration](docs/CALIBRATION_AND_SYNC.md) · 🧪 [Test evidence](docs/TEST_RESULTS.md)
 
 The angle is heel-supported ankle excursion in degrees. A driver can change effort while holding the same pose. Brake force, pedal travel and throttle position remain outside this measurement.
 
