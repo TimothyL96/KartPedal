@@ -6,13 +6,9 @@ See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md
 
 [Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
 
-**Software sequence**  S01 can run alongside S02 → S03 → S04 → S05 → S06. Start S02 if security evidence is unavailable. The desktop currently exports LVZ. The standalone CLI already produces exchange v1.
+**Software sequence**  S02 → S03 → S04 → S05 → S06. The desktop currently exports LVZ. The standalone CLI already produces exchange v1.
 
 **Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
-
-## S01 · Software maintenance in parallel
-
-- [ ] Review [dependency alerts](https://github.com/TimothyL96/KartPedal/security/dependabot) reported during the last push. Confirm affected manifests and runtime exposure, prioritize critical and high findings, test compatible fixes and document residual risk. This can proceed without hardware.
 
 ## S02 · Prepare one outing consistently
 

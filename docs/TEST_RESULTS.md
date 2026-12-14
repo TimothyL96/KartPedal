@@ -90,3 +90,9 @@ All 17 existing regressions and seven additional tests passed. Hardware remains 
 The project environment passed all seven discovered measurement tests, including a temporary two-leg exchange and single-leg export. Karting 7 passed four wearable reader tests with the saved synthetic exchange, including its producer check. The separate 17-case legacy regression and long export were not repeated in this documentation review. See [software checks](../AGENTS.md#software-checks).
 
 The desktop currently exports LVZ. Exchange v1 runs from the CLI. Review confirmed that standalone processing skips video, GPS and automatic LED lookup. The [operator handoff](KARTING_7.md) describes the required inputs. Hardware status remains unchanged.
+
+## Dependency review · 15 December 2026
+
+The GitHub Dependabot API listed 54 open alerts against Pillow 10.4.0 in `measurement/requirements.txt` (4 critical, 34 high, 16 medium). All listed fixes are covered by the 13.0.0 pin. The desktop thumbnails decoded arrays and the strip draws on new RGBA buffers. Regression reads a bundled PNG. No direct FPX, TIFF, EPS or PDF import is required. Use trusted original media, a private output folder and a trusted Python and Node installation. Alert coverage does not certify bundled codecs, system tools or all transitive dependencies.
+
+The Python 3.12 Windows wheel installed, pip check passed, seven baseline tests and 17 disposable legacy regressions passed, including GUI LVZ and transparent video checks. The imaging smoke test exercises scaling and alpha text with the updated library.
