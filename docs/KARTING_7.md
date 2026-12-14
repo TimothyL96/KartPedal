@@ -53,6 +53,21 @@ $work = "measurement/user-data/exports/$([guid]::NewGuid())"
 2. **Open in Karting 7.** Select the RaceBox recording, reviewed profile, timing and linked video as available. Choose **KartPedal v1** and the whole `run/exchange/` folder. Use the matching reference ID. Keep `manifest.json`, all leg files and `intervals.csv` together. The analysis desk needs an eligible GPS lap. Without GPS, inspect the local package in KartPedal.
 3. **Verify the edit.** Confirm the first, independent interior and final visible cues in each continuous span. Inspect real dropouts, action timing and both sides separately. Report what was recorded, what is usable, what remains local or uncertain and what to recapture.
 
+### Select Ankle timing
+
+| Actual origin | Karting 7 selection |
+|---|---|
+| Unknown or local logger | **Local only (quality)**. No shared trace. |
+| Elapsed from the first sample of this RaceBox recording | **From first GPS sample**. Confirm the exact ID, recording and zero point. Use the existing GPS edit spans. |
+| Original camera reference | **From camera cues**. Pair first, independent interior and final camera times with edit times per uninterrupted span. Bracket at least five seconds. The end points fit the map. Inspect the interior residual against 50 ms. A stop or edit requires another supported span. |
+| Nonuniform retiming or individual selected frames | **Use profile spans and checks**. Supply actual frame timestamps and independent observations in the [Horizon mapping](https://github.com/TimothyL96/karting-7/blob/main/docs/horizon-telemetry.md#use-a-kartpedal-package). |
+
+Check **Sources** before interpreting ankle channels. Camera chapter and picture offset changes leave wearable timing untouched. Edit residuals are separate from the logger uncertainty. Keep official lap results separate from GPS estimates.
+
+### Prepare directly from Karting 7
+
+On Windows, install KartPedal beside Karting 7 with its project environment and Node. In **Import → Prepare KartPedal SD copies**, choose **Add folder** for each available copy. Confirm the boot, calibration windows and LED timing, then choose **Check calibration and timing**. Inspect coverage, gaps and the held-out check. Choose **Export and link exchange** to keep a private copy and link the verified directory. Select GPS and original DJI files through the usual import controls. For automatic LED detection, saved mounting profiles or action candidates use the standalone app and import its exchange.
+
 ## Job fields and clock boundaries
 
 | Field | Evidence required |
@@ -66,6 +81,6 @@ $work = "measurement/user-data/exports/$([guid]::NewGuid())"
 
 **Clock check.** The fit requires a slope strictly between 0.98 and 1.02 and residuals at most 50 ms. For shared exchange timing, each sensor fit needs check evidence. Marker resolution plus maximum marker residual, worst sensor uncertainty and 5 ms must fit within 50 ms. Keep a failed side local. Never borrow another leg's clock or infer an event from speed alone.
 
-**Camera chapters and cuts.** The exchange uses one reference clock. Do not join first-lit times from different zero-based files until their relationship is verified. Karting 7 defaults to RaceBox elapsed seconds. A camera-relative exchange needs explicit `wearable.spans` mapping each edit span to the camera reference, with `wearable.checks` for independent cues. A matching reference label or player offset alone cannot establish that mapping. Follow the [consumer clock example](https://github.com/TimothyL96/karting-7/blob/main/docs/horizon-telemetry.md#use-a-kartpedal-package). Never add the logger correction twice. Karting 7 uses **Camera chapters** and **Sync → Anchors** for picture review. Saving those controls leaves the exchange and wearable mapping unchanged.
+**Camera chapters and cuts.** Keep first-lit times from zero-based chapters separate until the relationship is verified. Use one continuous camera reference per fit. A matching label or picture offset cannot establish a mapping. Use [Ankle timing](#select-ankle-timing) and never apply the logger correction twice.
 
 **Privacy.** Exchange files contain device and boot IDs, timestamps, source hashes and calibration evidence. Outer settings and quality files can contain absolute paths. Keep all of them local and outside Git. Share only reviewed, redacted summaries unless the driver explicitly requests otherwise.

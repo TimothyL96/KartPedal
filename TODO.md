@@ -6,18 +6,9 @@ See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md
 
 [Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
 
-**Software sequence**  S05 → S06.
+**Software sequence**  S06.
 
 **Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
-
-## S05 · Verify the downstream handoff
-
-Matching clock labels alone cannot establish which video frames back an edited session.
-
-- [ ] Validate the completed package before handoff, including required tables, units, hashes and synthetic provenance. Retain explicit source clock and support intervals. Surface the reference ID and give the exact consumer mapping instructions for camera and RaceBox clocks.
-- [ ] Verify fresh CLI and desktop outputs in the Karting 7 reader. Compare supported rows, clock fits, mapped event times and gap masks. Exercise wrong references, tampering, missing legs, splits, trims and first/interior/final checks. Confirm measurements stay absent across loss or outside clock support. Record consumer changes separately if required.
-
-- [ ] **Karting 7 direct import** Expose local preparation and export through the shared headless workflow. Return source choices, required calibration and clock decisions, progress, errors and a verified exchange directory. Preserve the complete v1 CSV tables and JSON metadata together. Exercise cancellation and recovery using one or two raw SD copies without hand-written job files. Karting 7 owns the browser picker and session library. Keep standalone export available.
 
 ## S06 · Release and repeatability
 

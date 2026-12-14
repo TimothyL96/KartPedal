@@ -109,3 +109,16 @@ Eleven synchronization tests cover camera PTS, split and stopped chapters, check
 Five Tk tests exercise the real writer, cancellation, failed holdout on one side, post-review source mutation, legacy LED settings, refit selection, relinking and first-lit frame stepping. [Start screen](images/outing.png) and [driver workflow](USER_GUIDE.md#at-the-laptop). Inspection at 1030 × 780, 720 × 700 and a 720 × 510 ready state covered light and dark themes, focus traversal, scrolling, partial recordings and recovery. Narrow marker controls and near-zero axis labels were corrected. No assistive technology or field session was used.
 
 A visible two-leg demo and fresh headless export produced 20 byte-identical files including the manifest. Normalizing numeric action bounds and calibration key order removed a digest mismatch between equivalent settings. Both copies passed 11 Karting 7 wearable tests each. The optional LVZ keeps its original profile digest when no mount ID is present.
+
+## Karting 7 interoperability · 15 December 2026
+
+The reader changes in `53ed62b` and `2b5144e` and direct intake in `4747c88` passed 89 Karting 7 tests without skips. Enable the producer, browser and bridge checks in [AGENTS.md](../AGENTS.md). The selected real desktop application exported the synthetic example. First-generation v1 resolution metadata was checked separately.
+
+| Generated evidence | Result |
+|---|---|
+| Left only, right only and both | At reference 31.85 s the fixture measured +3.9307° left and +21.0983° right. Both were unavailable at 63.6 s and outside supported time. Only the pair produced joint candidates (51). The reader mapped crossings before their confirmations and rendered a synthetic HUD frame. |
+| Corrupt or inconsistent packages | Removed tables, altered hashes, wrong origins, unsupported event intervals and invalid geometry were exercised. A bad fit on one side cannot produce joint claims. |
+| Camera and GPS origins | Explicit cue spans cover edits, trims, stops and independent checks. Picture offset changes leave wearable timing unchanged. Chromium review at 390 and 1280 px exposed clipped labels and repeated warnings. A 200 ms failed check and corrected −15 ms check exercised recovery. |
+| Direct SD import | Separate copied boots, local one-leg publication, missing evidence, source changes, interrupted copy, cleanup and retry went through the sibling CLI. The browser test substituted the native folder picker. The standalone import still works without a processor. |
+
+See the [desk workflow](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md#prepare-copied-logger-recordings). No field timing, driver technique or actual production video was qualified.
