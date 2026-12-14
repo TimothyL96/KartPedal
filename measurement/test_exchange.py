@@ -7,6 +7,7 @@ import zipfile
 
 import numpy as np
 import exchange
+from engine import timing
 from pipeline import HERE, run
 
 SOURCE = HERE/'artifacts/outing'
@@ -18,12 +19,26 @@ def rows(path):
 
 
 class Exchange(unittest.TestCase):
+    def test_sparse_and_wrapped_epochs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = HERE/tmp
+            samples = []
+            for epoch,count in enumerate([1,4]):
+                for i in range(count):
+                    us = (10*epoch+i)*1000000
+                    samples.append(dict(type='anchor',stream='shoe',epoch=epoch,read_start_us=us,
+                        read_end_us=us+100,tick24=(2**24-500+i*25600)%2**24,uncertainty_us=50))
+            (folder/'events.jsonl').write_text(''.join(json.dumps(e)+'\n' for e in samples))
+            fits,_ = timing(folder,{},(0,20),independent=True)
+            self.assertEqual(list(fits),[('shoe',1)])
+            self.assertAlmostEqual(fits['shoe',1].check_us,0)
+
     def test_clocks(self):
         job = json.loads((HERE/'example-exchange.json').read_text())
         fits = []
         for s,v in job['legs'].items():
             folder = SOURCE/s
-            sensors,_ = exchange.timing(folder, {}, (0,1), independent=True)
+            sensors,_ = timing(folder, {}, (0,1), independent=True)
             reports = {k:f.report() for k,f in sensors.items()}
             for c in reports.values():
                 self.assertLess(abs(c['check_residual_us']), 3000)

@@ -10,7 +10,6 @@ from pathlib import Path
 from datetime import datetime
 import math
 from engine import process,clock_fit,from_source
-from export_lvz import export
 from racebox import records
 from video import index_clip
 from markers import detect,logged_edges
@@ -74,7 +73,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
                 lo=min(row['first_us'] for row in streams)/1e6;hi=max(row['last_us'] for row in streams)/1e6
                 duration=hi-lo+.01;effective.update(device_bounds=(lo,hi),markers={},auto_led=False)
                 if effective.get('window_clock')=='Video seconds':raise ValueError("Choose logger seconds for calibration without a video")
-                warnings.append('Foot-only times are relative to this logger. Camera and GPS alignment are unavailable.')
+                if not standalone:warnings.append('Foot-only times are relative to this logger. Camera and GPS alignment are unavailable.')
             n=round(duration*100)
             if effective.get('auto_led'):
                 if video is None:raise ValueError("Select the camera clip to detect filmed markers")
@@ -91,7 +90,8 @@ def run(job,base,destination,notify=print, *, standalone=False):
                 def event_writer(event):
                     if events.tell()>1:events.write(',\n')
                     json.dump(event,events)
-                r=process(stage,effective,motion[s],duration,profile,event_writer)
+                sensor_fits={}
+                r=process(stage,effective,motion[s],duration,profile,event_writer,sensor_fits=sensor_fits)
                 events.write(']')
             r['marker_observations']=effective['markers']
             # A mathematically exact fit still has filmed-edge quantization and FIFO uncertainty.
@@ -106,7 +106,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
             r['integrity']=qc;r['calibration_id']=digest(out/(s+'-profile.json'));quality[s]=r
             if standalone:
                 tick=time.perf_counter()
-                entry,states[s]=exchange.leg(out/'exchange',s,stage,job.get('reference'),settings,r,motion[s])
+                entry,states[s]=exchange.leg(out/'exchange',s,stage,job.get('reference'),settings,r,motion[s],sensor_fits)
                 entry['sources']={Path(k).name:v for k,v in sources.items() if Path(k).parent==src}
                 packages[s]=entry
                 stages[s+'_tables_s']=time.perf_counter()-tick
@@ -121,12 +121,13 @@ def run(job,base,destination,notify=print, *, standalone=False):
             exchange.publish(out/'exchange',job,packages,states)
             gps_quality=None
         else:
+            from export_lvz import export
             notify('Writing native-rate LVZ and quality results')
             gps_quality=export(out/'KartPedal.lvz',motion,n,job,gps,quality)
         save(out/'settings.json',dict(job,legs={s:dict(v,directory=str(raw[s]),**({'profile':str((base/v['profile']).resolve())} if v.get('profile') else {})) for s,v in job['legs'].items()},
             **({'video':str((base/job['video']).resolve())} if job.get('video') else {}),
             **({'gps':dict(job['gps'],file=str(gps))} if gps else {})))
-        report=dict(synthetic=bool(job.get('synthetic')),rows=n,video=video,gps=gps_quality,legs=quality,
+        report=dict(synthetic=bool(job.get('synthetic')),rows=({s:v['rows'] for s,v in packages.items()} if standalone else n),video=video,gps=gps_quality,legs=quality,
                     sources_sha256=sources,warnings=warnings,stages_s=stages,elapsed_s=time.perf_counter()-wall,
                     quality_codes=['valid','missing or timing uncertain','reacquiring pose','off-axis motion'])
         save(out/'quality.json',report)

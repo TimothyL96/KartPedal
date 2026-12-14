@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from engine import AXES, timing, clock_fit, to_source
+from engine import AXES, clock_fit, to_source
 from markers import logged_edges
 
 VERSION = 'kartpedal/1'
@@ -37,8 +37,7 @@ def read(root):
     return m
 
 
-def native(folder, dest, meta, calibration, origin, gaps):
-    fits, _ = timing(folder, {}, (0, 1), independent=True)
+def native(folder, dest, meta, calibration, origin, gaps, fits):
     previous = {}
     for path in sorted(folder.glob('imu_*_e*.bin')):
         _, name, number = path.stem.split('_')
@@ -93,7 +92,7 @@ def alignment(edges, settings, sensors, reference):
         return None
 
 
-def leg(root, side, folder, reference, settings, result, binary):
+def leg(root, side, folder, reference, settings, result, binary, fits):
     dest = root/side
     dest.mkdir(parents=True)
     meta = json.loads((folder/'meta.json').read_text())
@@ -107,14 +106,15 @@ def leg(root, side, folder, reference, settings, result, binary):
     with (dest/'gaps.csv').open('w', newline='') as f:
         gaps = csv.writer(f)
         gaps.writerow(['sensor','epoch','before_us','after_us','reason','lost'])
-        native(folder, dest, meta, result['calibration'], origin, gaps)
+        native(folder, dest, meta, result['calibration'], origin, gaps, fits)
     with (folder/'events.jsonl').open() as src, (dest/'anchors.jsonl').open('w') as out:
         for line in src:
             if json.loads(line)['type'] in ('anchor','marker'):
                 out.write(line)
+    fit = alignment(logged_edges(folder), settings, result['sensor_clocks'], reference)
     put(dest/'clocks.json', dict(origin_mcu_s=origin, sensors=result['sensor_clocks'],
-                                  markers=settings.get('markers', {}),
-        alignment=alignment(logged_edges(folder), settings, result['sensor_clocks'], reference)))
+        markers=settings.get('markers', {}), source=settings.get('marker_source','observed LED rises'),
+        marker_resolution_s=settings.get('marker_resolution_s'), alignment=fit))
     with binary.open('rb') as src, (dest/'motion.csv').open('w', newline='') as out:
         out.write('elapsed_s,angle_deg,rate_deg_s,valid,reason,confidence\n')
         i = 0
@@ -130,7 +130,6 @@ def leg(root, side, folder, reference, settings, result, binary):
                 for angle in block[::3].tolist():
                     yield index/100, angle
                     index += 1
-    fit = json.loads((dest/'clocks.json').read_text())['alignment']
     states = actions.detect(dest, settings, fit, origin, samples())
     return dict(device=result['device'], boot=result['boot'], clock_id=side+'/'+result['boot'],
                 firmware_sha256=meta.get('firmware_sha256'), calibration_id=sha(dest/'calibration.json'),
@@ -146,4 +145,6 @@ def publish(root, job, legs, states):
     hashes = {p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}
     put(root/'manifest.json', dict(schema=VERSION, processor='v18.exchange.1', firmware_format='V18',
         session_id=job.get('session_id') or '+'.join(v['boot'] for v in legs.values()),
-        reference=job.get('reference'), synthetic=bool(job.get('synthetic')), units=UNITS, motion_hz=100, legs=legs, sha256=hashes))
+        reference=job.get('reference'), synthetic=bool(job.get('synthetic')) or
+        any(v['device'].startswith('synthetic-') for v in legs.values()),
+        units=UNITS, motion_hz=100, legs=legs, sha256=hashes))

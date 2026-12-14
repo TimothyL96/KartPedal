@@ -28,17 +28,24 @@ def from_source(y,fit): return (y-fit['y0'])/fit['slope']+fit['x0']
 class SensorFit:
     def __init__(self):
         self.check=None;self.bracket=0.;self.n=0;self.mx=self.my=self.xx=self.xy=0.;self.err=0.
+    @staticmethod
+    def usable(e):
+        return (0<=e['read_end_us']-e['read_start_us']<=6000 and 0<=e['tick24']<WRAP
+                and 0<=e['uncertainty_us']<=3000)
+
     def point(self,e,validate=False):
         start,end=e['read_start_us'],e['read_end_us']
-        if not 0<=end-start<=6000 or not 0<=e['tick24']<WRAP or e['uncertainty_us']>3000:return
+        if not self.usable(e):return
         t=(start+end)*.5;tick=e['tick24']
+        self.bracket=max(self.bracket,(end-start)/2,e['uncertainty_us'])
         if validate:
             x=tick+WRAP*round(((t-self.my)/self.scale+self.mx-tick)/WRAP)
             residual=(x-self.mx)*self.scale+self.my-t
-            if self.check==t:self.check_us=residual
+            if self.check==t:
+                if not self.first<t<self.last_t:raise ValueError("Sensor check must be interior")
+                self.check_us=residual
             self.err=max(self.err,abs(residual))
             return
-        self.bracket=max(self.bracket,(end-start)/2,e['uncertainty_us'])
         if self.n:
             if t<=self.last_t: raise ValueError("Nonmonotonic sensor anchor within epoch")
             tick+=WRAP*round((self.last_x+(t-self.last_t)/39.0625-tick)/WRAP)
@@ -71,15 +78,16 @@ def timing(folder,markers,device_bounds=None,independent=False):
         with (folder/'events.jsonl').open() as lines:
             for line in lines:
                 e=json.loads(line)
-                if e['type']=='anchor':
+                if e['type']=='anchor' and SensorFit.usable(e):
                     key=e['stream'],e['epoch']
                     counts[key]=counts.get(key,0)+1
     for passno in range(2):
         with (folder/'events.jsonl').open() as lines:
             for line in lines:
                 e=json.loads(line);kind=e['type']
-                if kind=='anchor':
+                if kind=='anchor' and SensorFit.usable(e):
                     key=(e['stream'],e['epoch'])
+                    if passno and key not in fits:continue
                     if key not in fits:fits[key]=SensorFit()
                     if independent and not passno and counts[key]>=3 and fits[key].check is None and fits[key].n==counts[key]//2:
                         fits[key].check=(e['read_start_us']+e['read_end_us'])/2
@@ -272,11 +280,12 @@ class Detector:
             self.phase=not self.phase;cross=self.cross;self.cross=None
             return ('onset' if self.phase else 'return',cross,t)
 
-def process(folder,settings,out,duration,profile=None,event_writer=None):
+def process(folder,settings,out,duration,profile=None,event_writer=None,*,sensor_fits=None):
     folder=Path(folder);meta=json.loads((folder/'meta.json').read_text())
     qc=json.loads((folder/'qc.json').read_text())
     if qc['issues']: raise ValueError("Integrity review required: "+'; '.join(qc['issues']))
     fits,clock=timing(folder,settings.get('markers',{}),settings.get('device_bounds'),settings.get('independent',False))
+    if sensor_fits is not None:sensor_fits.update(fits)
     if not clock['withheld'] and not settings.get('device_bounds'):raise ValueError("An independent check marker is required for a camera-aligned export")
     if profile:
         if (profile['device'],profile['side'],profile['config'])!=(meta['device_id'],meta['side'],meta['config']):

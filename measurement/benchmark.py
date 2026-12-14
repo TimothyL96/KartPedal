@@ -4,10 +4,11 @@ from pathlib import Path
 import psutil
 from pipeline import HERE,save,project_output
 
-def measure(job,dest):
+def measure(job,dest,standalone=False):
     dest=project_output(dest);base=job.parent
     j=json.loads(job.read_text());assert j['duration']>=13500
     cmd=[sys.executable,'-B',str(HERE/'pipeline.py'),str(job),str(dest)]
+    if standalone:cmd.append('--exchange')
     start=time.perf_counter()
     p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace')
     proc=psutil.Process(p.pid);peak=0;children_peak=0;rss=[]
@@ -30,7 +31,20 @@ def measure(job,dest):
         peak_combined_MiB=round(peak/1048576,1),peak_child_MiB=round(children_peak/1048576,1),
         working_set_trace=rss[::max(1,len(rss)//25)],sample_period_s=.1,
         sensor_clocks=q['legs']['R']['sensor_clocks'],quality=q['legs']['R']['quality_counts'])
+    if standalone:
+        import csv
+        from exchange import read
+        manifest=read(dest/'exchange')
+        assert manifest['legs']['R']['rows']==q['rows']['R']==sum(proof['quality'].values())
+        with (dest/'exchange/R/motion.csv').open() as f:
+            counts={}
+            for row in csv.DictReader(f):
+                valid=row['valid']=='1'
+                assert valid==(row['reason']=='valid')==bool(row['angle_deg'])==bool(row['rate_deg_s'])
+                counts[row['reason']]=counts.get(row['reason'],0)+1
+        assert counts==proof['quality']
+        proof['exchange_verified']=True
     save(dest/'benchmark.json',proof);print(json.dumps({k:v for k,v in proof.items() if k!='working_set_trace'}))
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('job',type=Path);p.add_argument('output',type=Path);a=p.parse_args();measure(a.job.resolve(),a.output)
+    p=argparse.ArgumentParser();p.add_argument('job',type=Path);p.add_argument('output',type=Path);p.add_argument('--exchange',action='store_true');a=p.parse_args();measure(a.job.resolve(),a.output,a.exchange)
 

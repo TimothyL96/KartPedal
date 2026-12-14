@@ -27,6 +27,7 @@
         4.949776,
         5.219761
       ],
+      "marker_source": "simulated LED observations",
       "marker_resolution_s": 0.02,
       "assignment": "brake",
       "action_window_s": [
@@ -64,6 +65,7 @@
         5.550278,
         5.820296
       ],
+      "marker_source": "simulated LED observations",
       "marker_resolution_s": 0.02,
       "assignment": "throttle",
       "action_window_s": [
