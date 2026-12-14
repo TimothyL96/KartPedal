@@ -6,7 +6,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import actions
 import exchange
+from engine import from_source, validate_configuration
 
 HEADERS = {
     'intervals.csv': 'candidate,reference_start_s,reference_end_s',
@@ -29,9 +31,108 @@ def table(path, key=None):
         yield from stream
 
 
+def check_fit(folder, clocks, reference):
+    """Reproduce the producer fit for verification without changing any timestamps."""
+    fit = clocks['alignment']
+    if fit is None:
+        return
+    require(reference and fit['reference'] == reference, 'Missing or mismatched reference ID')
+    edges = []
+    with (folder/'anchors.jsonl').open(encoding='utf8') as stream:
+        for line in stream:
+            event = json.loads(line)
+            if event['type'] == 'marker' and event['edge'] == 'rise':
+                edges.append((str(event['marker_id']), event['t_us']/1e6))
+    sensors = clocks['sensors']
+    require(all(0 <= s['max_residual_us'] <= s['uncertainty_us'] and
+                s['low_us'] < s['check_mcu_us'] < s['high_us'] for s in sensors.values()),
+            'Unverified sensor timing')
+    # Early v1 files recorded resolution only inside alignment. Verify those
+    # values without adding metadata to the original exchange.
+    if 'source' not in clocks and 'marker_resolution_s' not in clocks:
+        settings = dict(clocks, marker_source='legacy source unspecified', marker_resolution_s=fit['resolution_s'])
+    else:
+        settings = dict(clocks, marker_source=clocks['source'])
+    expected = exchange.alignment(edges, settings, sensors, reference)
+    require(expected is not None, 'Unsupported reference fit')
+    for key, value in expected.items():
+        if key == 'residuals_s':
+            require(value.keys() == fit[key].keys() and all(
+                math.isclose(t,fit[key][k],abs_tol=1e-8) for k,t in value.items()), 'Marker residual mismatch')
+        elif key != 'reference':
+            require(math.isclose(fit[key],value,abs_tol=1e-8,rel_tol=1e-11), 'Incorrect clock '+key)
+
+
+def check_calibration(cal, clocks):
+    validate_configuration(cal)
+    evidence = cal.get('window_evidence')
+    if not evidence:  # Original v1 packages only carried the converted windows.
+        return
+    windows = evidence['observed_s']
+    if evidence['clock'] == 'Video seconds':
+        fit = clocks['alignment']
+        require(fit and evidence['reference'] == fit['reference'], 'Missing calibration clock')
+        windows = [from_source(t, fit) for t in windows]
+        require(all(fit['low'] <= t <= fit['high'] for t in windows), 'Unsupported calibration span')
+    else:
+        require(evidence['clock'] == 'Logger seconds', 'Unknown calibration clock')
+    require(len(windows) == len(cal['windows_mcu_s']) and all(
+        math.isclose(a,b,abs_tol=1e-8) for a,b in zip(windows,cal['windows_mcu_s'])),
+        'Calibration clock conversion mismatch')
+
+
+def supported(mask, start, end):
+    require(0 <= start <= end <= (len(mask)-1)/100, 'Invalid local time range')
+    first, last = math.floor(round(start*100,8)), math.ceil(round(end*100,8))
+    require(mask.find(b'\x00',first,last+1) == -1, 'Claim crosses missing motion')
+
+
+def check_geometry(cal, start, end):
+    g = cal.get('geometry') or {}
+    window = cal.get('action_window_s') or []
+    require(cal.get('assignment') in ('brake','throttle') and g.get('mount_checked') is True and
+            g.get('positive_verified') is True and type(g.get('cycles')) is int and g['cycles'] >= 3
+            and isinstance(g.get('evidence'),str) and g['evidence'].strip() and len(window) == 2
+            and 0 <= window[0] <= start <= end <= window[1], 'Missing action evidence')
+
+
+def check_events(folder, mask, clocks, cal):
+    fit, origin = clocks['alignment'], clocks['origin_mcu_s']
+    previous = -1
+    for kind, crossing, confirmed, candidate, direction, angle, confidence, valid, uncertainty in csv.reader(
+            table(folder/'events.csv')):
+        start, end = float(crossing), float(confirmed)
+        require(kind in ('onset','return','release','reapply') and valid == '1'
+                and math.isfinite(float(angle)) and previous < end and start < end
+                and direction == ('positive' if kind in ('onset','reapply') else 'negative')
+                and confidence == ('candidate' if candidate else 'motion_only'), 'Invalid motion event')
+        previous = end
+        supported(mask, start, end)
+        if uncertainty or candidate:
+            require(fit and fit['low'] <= origin+start <= origin+end <= fit['high'] and uncertainty
+                    and math.isclose(float(uncertainty),fit['uncertainty_s']), 'Unsupported event timing')
+        if candidate:
+            check_geometry(cal,start,end)
+            require(candidate == actions.label(cal['assignment'],kind), 'Incorrect action label')
+
+
+def check_gaps(folder, streams):
+    epochs = {(s['stream'],s['epoch']) for s in streams}
+    for name, epoch, before, after, reason, lost in csv.reader(table(folder/'gaps.csv')):
+        require((name,int(epoch)) in epochs and int(after)>=0 and (not before or 0<=int(before)<int(after))
+                and reason in ('epoch','sequence','flagged','timing')
+                and (int(lost)>0 if reason=='sequence' else not lost), 'Invalid gap record')
+
+
 def validate(root):
-    root = Path(root)
-    require(not any(p.is_symlink() or p.is_junction() for p in root.rglob('*')),
+    try:
+        return _validate(Path(root))
+    except (KeyError,TypeError,AttributeError,IndexError,OverflowError,csv.Error) as error:
+        raise ValueError('Incomplete or malformed v1 evidence. Re-export from the originals.') from error
+
+
+def _validate(root):
+    require(not root.is_symlink() and not root.is_junction() and not any(p.is_symlink() or p.is_junction() for p in root.rglob('*')),
             'Keep copies of exchange files together without links')
     m = exchange.read(root)
     legs = m['legs']
@@ -40,12 +141,13 @@ def validate(root):
     require(m.get('reference_kind') in (None, 'camera', 'racebox'), 'Unknown reference kind')
     required = {'intervals.csv'}
     boots = set()
-    aligned = 0
+    require(m['firmware_format'] == 'V18' and m['processor'], 'Missing processor or firmware provenance')
+    aligned = []
     for side, leg in legs.items():
         folder = root / side
-        require(leg['boot'] and leg['boot'] not in boots and leg['clock_id'] == side+'/'+leg['boot'],
+        require(leg['boot'] and leg['boot'].casefold() not in boots and leg['clock_id'] == side+'/'+leg['boot'],
                 'Missing, repeated or inconsistent boot ID')
-        boots.add(leg['boot'])
+        boots.add(leg['boot'].casefold())
         require(m['synthetic'] or not leg['device'].startswith('synthetic-'), 'Lost synthetic label')
         required.update(side+'/'+name for name in ('anchors.jsonl','quality.json','clocks.json',
                                                    'calibration.json','gaps.csv','events.csv','motion.csv'))
@@ -55,26 +157,28 @@ def validate(root):
         cal, quality, clocks = map(load, ('calibration.json','quality.json','clocks.json'))
         require(leg['calibration_id'] == m['sha256'][side+'/calibration.json'] and
                 (cal['device'], cal['side']) == (leg['device'], side), 'Calibration identity mismatch')
-        fit = clocks['alignment']
-        if fit:
-            require(m.get('reference') and fit['reference'] == m['reference'] and
-                    0 < fit['uncertainty_s'] <= .05 and .98 < fit['slope'] < 1.02 and
-                    fit['low'] < fit['high'] and fit['withheld'] >= 1 and 0 <= fit['residual_ms'] <= 50,
-                    'Unsupported reference fit')
-            aligned += 1
+        check_fit(folder, clocks, m.get('reference'))
+        check_calibration(cal, clocks)
         qc = quality['integrity']
         require(not qc['issues'] and {s['stream'] for s in qc['streams'] if s['count']} == {'shoe','shin'},
                 'Incomplete logger')
         require({'meta.json','events.jsonl','blocks.jsonl'} <= leg['sources'].keys() and
                 all(re.fullmatch('[0-9a-f]{64}', h) for h in leg['sources'].values()), 'Missing source hashes')
+        require(min(s['first_us'] for s in qc['streams'] if s['count'])/1e6 == clocks['origin_mcu_s'],
+                'Wrong logger origin')
         for stream in qc['streams']:
             source = stream['file']
             require(re.fullmatch(r'imu_(shoe|shin)_e[0-9]+\.bin', source) and source in leg['sources'],
                     'Invalid native source')
             name = Path(source).with_suffix('.csv').name
             required.add(side+'/'+name)
-            require(sum(1 for _ in table(folder/name, 'native')) == stream['count'], 'Native row count mismatch')
+            total = 0
+            for line in table(folder/name, 'native'):
+                require(line.count(',') == 18, 'Malformed native row')
+                total += 1
+            require(total == stream['count'], 'Native row count mismatch')
         counts = Counter()
+        mask = bytearray()
         for i, line in enumerate(table(folder/'motion.csv')):
             t, a, r, flag, reason, confidence = line.rstrip().split(',')
             require(float(t) == i/100 and reason in exchange.REASONS, 'Invalid time grid or quality code')
@@ -83,13 +187,24 @@ def validate(root):
                         and math.isfinite(float(r)), 'Invalid motion value')
             else:
                 require((flag, confidence, a, r) == ('0', 'none', '', ''), 'Missing motion must be blank')
+            mask.append(flag == '1')
             counts[reason] += 1
         require(counts == Counter(quality['counts']) and counts.total() == leg['rows'] and counts['valid'],
                 'Motion and quality counts disagree')
-        for name in ('events.csv','gaps.csv'):
-            next(table(folder/name), None)
+        check_events(folder,mask,clocks,cal)
+        check_gaps(folder,qc['streams'])
+        if clocks['alignment']:
+            aligned.append((clocks,mask,cal))
     require(required == m['sha256'].keys(), 'Unexpected or missing tables')
-    for row in csv.reader(table(root/'intervals.csv')):
-        require(aligned == 2 and row[0] in ('overlap_candidate', 'coasting_candidate') and
-                float(row[1]) < float(row[2]), 'Unsupported joint interval')
+    for candidate, start, end in csv.reader(table(root/'intervals.csv')):
+        require({cal.get('assignment') for _,_,cal in aligned} == {'brake','throttle'}
+                and candidate in ('overlap_candidate','coasting_candidate') and float(start)<float(end),
+                'Unsupported joint interval')
+        for clocks,mask,cal in aligned:
+            fit = clocks['alignment']
+            a,b = from_source(float(start),fit), from_source(float(end),fit)
+            require(fit['low'] <= a <= b <= fit['high'], 'Joint interval outside clock support')
+            low,high = a-clocks['origin_mcu_s'],b-clocks['origin_mcu_s']
+            supported(mask,low,high)
+            check_geometry(cal,low,high)
     return m
