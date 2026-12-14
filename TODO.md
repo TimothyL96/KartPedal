@@ -6,24 +6,9 @@ See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md
 
 [Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
 
-**Software sequence**  S02 → S03 → S04 → S05 → S06. The desktop currently exports LVZ. The standalone CLI already produces exchange v1.
+**Software sequence**  S04 → S05 → S06.
 
 **Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
-
-## S02 · Prepare one outing consistently
-
-A boot folder identifies a recording. A loose file or a matching duration cannot establish the correct side or session.
-
-- [ ] Add folder intake and one shared preparation path for the CLI and desktop. Discover complete boots, original camera chapters and optional GPS metadata. Separate stints and refits. Confirm assignments, reject mismatched sides and repeated boots, preserve overrides and allow one leg without any other source.
-- [ ] Validate job fields, units, writable destinations and relative paths up front. Keep raw inputs immutable. Reopen a saved job after relinking moved files and verify that it resolves the same source hashes. Keep existing settings readable.
-
-## S03 · Review calibration and clocks
-
-A valid local angle can survive a failed camera fit. Isolate measurement from the optional alignment step.
-
-- [ ] Reuse manual marker entry and LED detection for v1 preparation. Show logged IDs, camera frames, actual presentation times, source resolution and fit/check roles. Handle missed or duplicate pulses, split clips, resets and unsupported intervals without inventing a shared clock.
-- [ ] Convert video calibration windows to logger seconds only through a verified per-side fit. Preserve original observations, clock ID, converted windows and provenance. Prove manual and detected equivalents against the same fixture. Test variable cadence, known drift, failed holdout and missing timing. Apply each mapping once.
-- [ ] Expose per-side role, mount, sign, cycle count and action interval with evidence. Enforce the [clock and geometry checks](docs/KARTING_7.md#job-fields-and-clock-boundaries). Reject stale calibration after refit. Preserve motion-only results when action evidence is insufficient.
 
 ## S04 · Desktop export and review
 

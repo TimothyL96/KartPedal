@@ -2,7 +2,7 @@
 
 [Guides](README.md) · [Exchange contract](ARCHITECTURE.md#standalone-exchange-v1) · [Karting 7 desk](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md)
 
-**Today** the desktop can check SD integrity and export LVZ. Use the standalone command below for Karting 7. The [desktop handoff](../TODO.md) is planned. A single leg can be processed independently without GPS, camera or LapViz.
+Choose **Open outing**, confirm one boot per recorded side, enter calibration and filmed observations, check quality and choose **Export for Karting 7**. **LVZ tools** retains the optional LapViz workflow. One leg works without GPS, camera or LapViz.
 
 ## What the driver hands over
 
@@ -25,18 +25,33 @@ For a bench test, send only the available boot folder and observations. Keep mis
 
 ## What the processing agent does
 
-1. **Verify.** Work from copies. Run the desktop's SD integrity check on each boot. Check side, committed records, resets, losses, clipping and gaps. Keep a failed boot intact for diagnosis. Stop on integrity failures rather than filling missing data.
-2. **Prepare a private job.** In the KartPedal repository, use [the example](../measurement/example-exchange.json) as a field reference. Create `measurement/user-data/outing-job.json`. Paths resolve from the job directory. Use real evidence for every value. Remove the demo paths, IDs, timings and geometry claims. Set `synthetic` to false only for real input. Omit any absent leg.
-3. **Calibrate and align.** Use the table below. Keep logger-local results when timing evidence is incomplete. A successful local export alone does not qualify alignment.
-4. **Export.** From the repository root with the [project environment and Node](QUICK_START.md), use a fresh output directory inside KartPedal and outside the recording.
+Use the [project environment](QUICK_START.md). This example uses a synthetic right leg. For a real outing replace paths, assignments, reference, times, rectangle and IDs with recorded evidence.
 
 ```powershell
-.\.venv\Scripts\python.exe -B measurement/pipeline.py measurement/user-data/outing-job.json measurement/user-data/run-01 --exchange
+$python = '.\.venv\Scripts\python.exe'
+$cli = 'measurement/outing_cli.py'
+$root = 'measurement/artifacts/outing'
+$work = "measurement/user-data/exports/$([guid]::NewGuid())"
+& $python -B $cli scan $root
+& $python -B $cli prepare $root "$work/review.json" --session demo --right R `
+  --windows R logger 1.800027 5.000241 5.550278 11.200657 5.550278 5.820296 `
+  --reference camera demo-source --chapter R synthetic-camera.mp4 0 `
+  --detect R 1 66 23 14 14 "start,check,end"
+& $python -B $cli export "$work/review.json" "$work/run"
+& $python -B $cli verify "$work/run/exchange"
 ```
 
-5. **Review.** Inspect `run-01/quality.json` for integrity and estimator coverage. Check each `exchange/<side>/clocks.json` for the actual reference fit, residuals, uncertainty and support. A null alignment means local only. Inspect gaps, event validity and calibration evidence. Do not use the outer job's clock summary as proof of an exchange fit.
-6. **Open in Karting 7.** Select the RaceBox recording, reviewed profile, timing and linked video as available. Choose **KartPedal v1** and the whole `measurement/user-data/run-01/exchange/` folder. Use the matching reference ID. Keep `manifest.json`, all leg files and `intervals.csv` together. The analysis desk needs an eligible GPS lap. Without GPS, inspect the local package in KartPedal.
-7. **Verify the edit.** Confirm the first, independent interior and final visible cues in each continuous span. Inspect real dropouts, action timing and both sides separately. Report what was recorded, what is usable, what remains local or uncertain and what to recapture.
+1. **Scan** returns relative boot paths, sides, integrity findings, stream counts, logged rises, video and RaceBox CSV choices and required decisions. Compare ambiguous assignments with notes. Isolate one intact copy of duplicates.
+2. **Prepare** accepts `--left` and/or `--right` with relative boot paths. Confirm one stint and mounting at a time. Supply six seconds per side using `--windows L logger …` or `--windows R video …`. Omit reference and observation flags for local motion. See `prepare --help` for more controls. This saves settings and SHA-256 fingerprints. Calibration and alignment are checked during export.
+3. **Align** with [frames or LED observations](CALIBRATION_AND_SYNC.md). For manual times repeat `--marker R ID SECONDS fit` for the outer rises and `--marker R ID SECONDS check` for the independent rise. Add `--resolution R 0.02 "50 fps first-lit frames"` only for actual 20 ms resolution. Use `--reference racebox ID` only for observations already established in RaceBox elapsed seconds. Verify direction and mounting before using `--action`.
+4. **Export** rechecks originals, decodes the journal and validates the package before publication. Use a fresh destination under `measurement/user-data/`. Pass `--root NEW_FOLDER` to relink an intact outing with unchanged relative paths. First open legacy settings with the originals available. If content changed, confirm a new recording and recalibrate.
+5. **Verify** the entire copied directory. Commands return JSON on stdout and diagnostics on stderr. Stop on nonzero exit. For cancellation supply `--cancel-file PATH` on scan, prepare or export and create that file to request cancellation (exit 130). Cancellation is checked between processing blocks. Retry with a new signal path and destination.
+
+## Review and import
+
+1. **Review.** Inspect `run/quality.json` for integrity and estimator coverage. Check each `exchange/<side>/clocks.json` for the actual reference fit, residuals, uncertainty and support. A null alignment means local only. Inspect gaps, event validity and calibration evidence. Do not use the outer job's clock summary as proof of an exchange fit.
+2. **Open in Karting 7.** Select the RaceBox recording, reviewed profile, timing and linked video as available. Choose **KartPedal v1** and the whole `run/exchange/` folder. Use the matching reference ID. Keep `manifest.json`, all leg files and `intervals.csv` together. The analysis desk needs an eligible GPS lap. Without GPS, inspect the local package in KartPedal.
+3. **Verify the edit.** Confirm the first, independent interior and final visible cues in each continuous span. Inspect real dropouts, action timing and both sides separately. Report what was recorded, what is usable, what remains local or uncertain and what to recapture.
 
 ## Job fields and clock boundaries
 
@@ -44,7 +59,7 @@ For a bench test, send only the available boot folder and observations. Keep mis
 | --- | --- |
 | `session_id`, `reference` | A local stint label and the exact shared time origin. Use one verified reference for both sides. Omit the reference for local-only processing. |
 | `legs.L` or `legs.R` | `directory` points to the boot containing `meta.json`. The side must agree with the SD metadata. |
-| `windows` | For fresh calibration, six MCU seconds in pairs for neutral, common rocking and positive movement within rocking. Use `window_clock` of `Logger seconds`. The v1 CLI ignores video, GPS and automatic LED controls. A desktop job using video seconds requires conversion through a checked fit first. |
+| `windows` | For fresh calibration, six MCU seconds in pairs for neutral, common rocking and positive movement within rocking. Use `window_clock` of `Logger seconds`. Video windows require verified camera support on that leg. The original observations and converted logger windows are kept together. |
 | `markers` | Keys are actual logged marker IDs. Each value holds `pts` in the shared reference's seconds and `role`. Use two distinct outer `fit` observations and an interior `check`. Keep the check out of the fit. |
 | `marker_source`, `marker_resolution_s` | Record how times were measured and the actual observation resolution in seconds. A fixed-rate 50 fps frame spans 0.020 s. Use measured presentation timestamps for variable cadence. |
 | `assignment`, `geometry`, `action_window_s` | Optional candidate labels require a known role, verified positive direction and mount, at least three controlled cycles, recorded evidence and a valid action interval in local elapsed seconds from the first committed sample. Omit these claims without evidence. |
