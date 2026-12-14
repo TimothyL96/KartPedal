@@ -2,11 +2,11 @@
 
 See when each foot moves through a corner. KartPedal takes the raw six-axis recordings from a shoe and a shin, estimates their relative angle and puts that trace alongside speed and lap distance in LapViz Studio. A transparent ankle strip carries the same measurements into a video edit.
 
-**The main export is a LapViz file.** The optional DJI clip supplies a clock. A filmed LED flash identifies the same instant in the logger and the video. The clip stays separate, so you can open it beside the telemetry in Studio or use it in a later edit. [How the flashes are matched](docs/CALIBRATION_AND_SYNC.md)
+**The desktop exports LVZ. The standalone processor exports KartPedal v1 for Karting 7.** The optional DJI clip supplies a clock. A filmed LED flash identifies the same instant in the logger and the video. The clip stays separate, so you can open it beside the telemetry in Studio or use it in a later edit. [How the flashes are matched](docs/CALIBRATION_AND_SYNC.md)
 
 **Bench status · 13 December 2026.** Both bare XIAO ESP32-S3 Plus boards passed diagnostic USB flashing and heartbeat. Production firmware has been compiled. Sensor, storage, power, mounting and driving accuracy remain unqualified. [Continue the first-leg checks](docs/HARDWARE_FIRST_TEST.md)
 
-**Direction.** [The roadmap](TODO.md) prioritizes a standalone telemetry package for Karting 7. LVZ remains the current desktop output and will become an optional adapter. The new handoff is planned.
+**Standalone handoff.** Follow [exchange v1](docs/ARCHITECTURE.md) to export one or both legs without video, GPS or Studio. Open the exchange in [Karting 7 analysis](https://github.com/TimothyL96/karting-7/blob/main/docs/analysis.md) to compare angle and angular rate alongside video and GPS. Keep camera stabilization and HUD production in Karting 7. [Open checks](TODO.md) track the remaining evidence.
 
 ![Estimated ankle excursion shown on a frame of the synthetic corner replay](measurement/evidence/edited-motion-frame.jpg)
 
