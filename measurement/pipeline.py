@@ -67,7 +67,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
             profile=json.loads((base/settings['profile']).read_text()) if settings.get('profile') else None
             notify(f'{s} • Fitting sensor clocks, calibrating and estimating ankle motion')
             tick=time.perf_counter();motion[s]=out/(s+'-motion.f32')
-            effective=dict(settings)
+            effective=dict(settings,independent=standalone or device_only)
             if device_only or standalone:
                 streams=[row for row in qc['streams'] if row['count']]
                 if not streams:raise ValueError("SD contains no committed raw samples")
@@ -106,7 +106,7 @@ def run(job,base,destination,notify=print, *, standalone=False):
             r['integrity']=qc;r['calibration_id']=digest(out/(s+'-profile.json'));quality[s]=r
             if standalone:
                 tick=time.perf_counter()
-                entry=exchange.leg(out/'exchange',s,stage,settings,r,motion[s],out/(s+'-events.json'))
+                entry=exchange.leg(out/'exchange',s,stage,job.get('reference'),settings,r,motion[s],out/(s+'-events.json'))
                 entry['sources']={Path(k).name:v for k,v in sources.items() if Path(k).parent==src}
                 packages[s]=entry
                 stages[s+'_tables_s']=time.perf_counter()-tick

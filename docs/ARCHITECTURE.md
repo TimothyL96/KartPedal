@@ -64,3 +64,11 @@ flowchart LR
 | Verification | The simulator writes raw sensor recordings and the real journal. Truth is stored separately and used for scoring. Re-journalling changed gyro bytes changes estimated motion. The held-out mounting tests the same model with different mounting/noise. [Simulator](../measurement/raw_sim.py) · [Acceptance scorer](../measurement/acceptance.py) |
 
 The desktop orchestrates import, calibration, alignment and export locally. Studio handles lap analysis. VBO remains an experiment because its tested round trip populated invalid angles. The earliest caption/CSV examples remain available in the [format experiment archive](../software-v18/integration-evidence/RESULTS.md).
+
+## Applying clock evidence
+
+Exchange and logger-only estimation reserve a middle FIFO anchor per epoch when at least three exist. Sensor reports give the unwrapped tick fit in MCU microseconds, bracket plus maximum residual and independent check. Camera LVZ retains its original sensor fit for compatibility. Missing sensor fits mask samples. Failed journal checks prevent publication. Keep interrupted originals for integrity review.
+
+Supply a common reference ID and each logger's own marker IDs, observed pts in reference seconds, fit/check roles and marker_resolution_s. Match distinct LED rises independently. Null alignment leaves local data only. Otherwise MCU seconds = elapsed_s + origin_mcu_s. Apply reference seconds = MCU seconds × slope + offset_s once within [low, high] MCU seconds. The screening budget combines marker resolution, maximum logger residual, worst sensor uncertainty and half a grid step. Require an interior independent check and ≤50 ms. This is an estimate pending measured FIFO latency.
+
+Refit or suspect movement requires full common rocking and labelled direction again. A matching profile reuses orientation and lever only. Each session remeasures stationary gyro bias and subtracts fresh differential neutral tilt. Check heel support, sign and range over 3–5 controlled cycles after seating changes. Recalibrate on failed checks.

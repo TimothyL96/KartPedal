@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from engine import AXES, timing
+from engine import AXES, timing, clock_fit, to_source
+from markers import logged_edges
 
 VERSION = 'kartpedal/1'
 UNITS = dict(time='s', angle='deg', rate='deg/s', acceleration='g', gyro='deg/s')
@@ -36,7 +37,7 @@ def read(root):
 
 
 def native(folder, dest, meta, calibration, origin, gaps):
-    fits, _ = timing(folder, {}, (0, 1))
+    fits, _ = timing(folder, {}, (0, 1), independent=True)
     previous = {}
     for path in sorted(folder.glob('imu_*_e*.bin')):
         _, name, number = path.stem.split('_')
@@ -66,13 +67,39 @@ def native(folder, dest, meta, calibration, origin, gaps):
                               (epoch, seq, tick, us, seconds, flags, good, *counts, *axes))
 
 
-def leg(root, side, folder, settings, result, binary, events):
+def alignment(edges, settings, sensors, reference):
+    markers = settings.get('markers', {})
+    try:
+        resolution = float(settings.get('marker_resolution_s', 0))
+        if not reference or not 0 < resolution <= .05 or len(edges) != len(dict(edges)):
+            return None
+        times = dict(edges)
+        pairs = [(times[k], float(v['pts']), v['role']) for k,v in markers.items()]
+        fit = clock_fit(pairs)
+        if not fit['withheld'] or len(set(x for x,_,_ in pairs)) != len(pairs):
+            return None
+        if not sensors or any(c['check_residual_us'] is None for c in sensors.values()):
+            return None
+        uncertainty = resolution + fit['residual_ms']/1000 + max(
+            c['uncertainty_us'] for c in sensors.values())/1e6 + .005
+        if uncertainty > .05:
+            return None
+        return dict(fit, reference=reference, resolution_s=resolution,
+                    offset_s=to_source(0, fit), drift_ppm=(fit['slope']-1)*1e6,
+                    residuals_s={k:to_source(times[k],fit)-float(v['pts']) for k,v in markers.items()},
+                    uncertainty_s=uncertainty)
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
+def leg(root, side, folder, reference, settings, result, binary, events):
     dest = root/side
     dest.mkdir(parents=True)
     meta = json.loads((folder/'meta.json').read_text())
     origin = result['clock']['x0']
     put(dest/'quality.json', dict(integrity=result['integrity'], counts=result['quality_counts']))
-    put(dest/'calibration.json', dict(version=1, device=result['device'], side=side,
+    put(dest/'calibration.json', dict(version=1, orientation_reused=bool(settings.get('profile')),
+        neutral_deg={k:p.get('neutral_deg',0.) for k,p in result['calibration'].items()}, device=result['device'], side=side,
         config=meta['config'], windows_mcu_s=settings['windows'], sensors=result['calibration'],
         thresholds=settings.get('event_thresholds', [3,1.5,.04])))
     with (dest/'gaps.csv').open('w', newline='') as f:
@@ -84,7 +111,8 @@ def leg(root, side, folder, settings, result, binary, events):
             if json.loads(line)['type'] in ('anchor','marker'):
                 out.write(line)
     put(dest/'clocks.json', dict(origin_mcu_s=origin, sensors=result['sensor_clocks'],
-                                  markers=settings.get('markers', {}), alignment=None))
+                                  markers=settings.get('markers', {}),
+        alignment=alignment(logged_edges(folder), settings, result['sensor_clocks'], reference)))
     with binary.open('rb') as src, (dest/'motion.csv').open('w', newline='') as out:
         out.write('elapsed_s,angle_deg,rate_deg_s,valid,reason,confidence\n')
         i = 0

@@ -18,6 +18,26 @@ def rows(path):
 
 
 class Exchange(unittest.TestCase):
+    def test_clocks(self):
+        job = json.loads((HERE/'example-exchange.json').read_text())
+        fits = []
+        for s,v in job['legs'].items():
+            folder = SOURCE/s
+            sensors,_ = exchange.timing(folder, {}, (0,1), independent=True)
+            reports = {k:f.report() for k,f in sensors.items()}
+            for c in reports.values():
+                self.assertLess(abs(c['check_residual_us']), 3000)
+            edges = exchange.logged_edges(folder)
+            fit = exchange.alignment(edges, v, reports, job['reference'])
+            self.assertEqual(fit['withheld'], 1)
+            self.assertLess(fit['uncertainty_s'], .05)
+            fits.append(fit)
+            self.assertIsNone(exchange.alignment(edges[:-1], v, reports, 'test'))
+            v['markers']['check']['pts'] += .2
+            self.assertIsNone(exchange.alignment(edges, v, reports, 'test'))
+        self.assertNotEqual(fits[0]['low'],fits[1]['low'])
+        self.assertLess(fits[0]['drift_ppm']*fits[1]['drift_ppm'], 0)
+
     def test_roundtrip(self):
         job = json.loads((SOURCE/'job.json').read_text())
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:

@@ -27,15 +27,18 @@ def from_source(y,fit): return (y-fit['y0'])/fit['slope']+fit['x0']
 
 class SensorFit:
     def __init__(self):
-        self.n=0;self.mx=self.my=self.xx=self.xy=0.;self.err=0.
+        self.check=None;self.bracket=0.;self.n=0;self.mx=self.my=self.xx=self.xy=0.;self.err=0.
     def point(self,e,validate=False):
         start,end=e['read_start_us'],e['read_end_us']
         if not 0<=end-start<=6000 or not 0<=e['tick24']<WRAP or e['uncertainty_us']>3000:return
         t=(start+end)*.5;tick=e['tick24']
         if validate:
             x=tick+WRAP*round(((t-self.my)/self.scale+self.mx-tick)/WRAP)
-            self.err=max(self.err,abs((x-self.mx)*self.scale+self.my-t))
+            residual=(x-self.mx)*self.scale+self.my-t
+            if self.check==t:self.check_us=residual
+            self.err=max(self.err,abs(residual))
             return
+        self.bracket=max(self.bracket,(end-start)/2,e['uncertainty_us'])
         if self.n:
             if t<=self.last_t: raise ValueError("Nonmonotonic sensor anchor within epoch")
             tick+=WRAP*round((self.last_x+(t-self.last_t)/39.0625-tick)/WRAP)
@@ -54,8 +57,23 @@ class SensorFit:
         us=(tick-self.mx)*self.scale+self.my
         ok=(np.abs(host-us)<12000)&(host>=self.first-10000)&(host<=self.last_t+10000)&(self.err<=3000)
         return np.where(ok,us,host)*1e-6,ok
-def timing(folder,markers,device_bounds=None):
+    def report(self):
+        return dict(anchors=self.n,us_per_tick=self.scale,max_residual_us=self.err,
+                    offset_us=self.my-self.scale*self.mx,drift_ppm=(self.scale/39.0625-1)*1e6,
+                    low_us=self.first,high_us=self.last_t,check_mcu_us=self.check,
+                    check_residual_us=getattr(self,'check_us',None),uncertainty_us=self.err+self.bracket)
+
+def timing(folder,markers,device_bounds=None,independent=False):
     fits={};observations=[];available={}
+    if independent:
+        # Pick an interior observation without retaining a session of FIFO events.
+        counts={}
+        with (folder/'events.jsonl').open() as lines:
+            for line in lines:
+                e=json.loads(line)
+                if e['type']=='anchor':
+                    key=e['stream'],e['epoch']
+                    counts[key]=counts.get(key,0)+1
     for passno in range(2):
         with (folder/'events.jsonl').open() as lines:
             for line in lines:
@@ -63,12 +81,18 @@ def timing(folder,markers,device_bounds=None):
                 if kind=='anchor':
                     key=(e['stream'],e['epoch'])
                     if key not in fits:fits[key]=SensorFit()
+                    if independent and not passno and counts[key]>=3 and fits[key].check is None and fits[key].n==counts[key]//2:
+                        fits[key].check=(e['read_start_us']+e['read_end_us'])/2
+                        continue
                     fits[key].point(e,validate=bool(passno))
                 if not passno and kind=='marker' and e['edge']=='rise':
                     k=str(e['marker_id']);available[k]=e['t_us']/1e6
                     if k in markers:observations.append((available[k],markers[k]['pts'],markers[k]['role']))
         if not passno:
-            for f in fits.values():f.finish()
+            for key,f in list(fits.items()):
+                if independent and f.n<2:
+                    del fits[key]
+                else:f.finish()
     if set(markers)-set(available):raise ValueError("Selected LED marker is missing from committed events")
     if device_bounds:
         lo,hi=device_bounds
@@ -252,7 +276,7 @@ def process(folder,settings,out,duration,profile=None,event_writer=None):
     folder=Path(folder);meta=json.loads((folder/'meta.json').read_text())
     qc=json.loads((folder/'qc.json').read_text())
     if qc['issues']: raise ValueError("Integrity review required: "+'; '.join(qc['issues']))
-    fits,clock=timing(folder,settings.get('markers',{}),settings.get('device_bounds'))
+    fits,clock=timing(folder,settings.get('markers',{}),settings.get('device_bounds'),settings.get('independent',False))
     if not clock['withheld'] and not settings.get('device_bounds'):raise ValueError("An independent check marker is required for a camera-aligned export")
     if profile:
         if (profile['device'],profile['side'],profile['config'])!=(meta['device_id'],meta['side'],meta['config']):
@@ -268,7 +292,10 @@ def process(folder,settings,out,duration,profile=None,event_writer=None):
             z=np.array(p['frame'])[2]
             if np.dot(g,z)<.96 or abs(np.linalg.norm(g)-1)>.08:raise ValueError("Neutral pose changed. Recalibrate the mount.")
             p['bias']=w.mean(axis=0).tolist()
+            local=np.asarray(p['frame'])@g
+            p['neutral_deg']=math.degrees(math.atan2(-local[0],local[2]))
     else:profile=calibration(folder,meta,fits,settings['windows'])
+    neutral=profile['shoe'].get('neutral_deg',0.)-profile['shin'].get('neutral_deg',0.)
     sources={n:Samples(folder,n,fits,meta['config'][n]) for n in ('shoe','shin')}
     on,off,dwell=map(float,settings.get('event_thresholds',[3.,1.5,.04]))
     if not 0<off<on<90 or not .01<=dwell<=1:raise ValueError("Check onset/return thresholds and dwell")
@@ -286,6 +313,7 @@ def process(folder,settings,out,duration,profile=None,event_writer=None):
                 previous[n]=at_pivot(data[n],good,previous[n],profile[n].get('pivot_m',[0.,0.,0.]),.01/clock['slope'])
             pivot_valid=all(p.get('pivot_fit_accepted',False) for p in profile.values())
             angle,rate,why=estimate(data['shoe'],data['shin'],ok,state,.01/clock['slope'],pivot_valid)
+            angle-=neutral
             reasons+=np.bincount(why,minlength=4)
             np.column_stack((angle,rate,why)).astype('<f4').tofile(f)
             for ti,ai in zip(t,angle):
@@ -295,5 +323,5 @@ def process(folder,settings,out,duration,profile=None,event_writer=None):
                     if event_writer:event_writer(item)
                     else:events.append(item)
     return dict(device=meta['device_id'],side=meta['side'],boot=meta['boot_uuid'],calibration=profile,clock=clock,
-                sensor_clocks={str(k):dict(anchors=v.n,us_per_tick=v.scale,max_residual_us=v.err) for k,v in fits.items()},
+                sensor_clocks={str(k):v.report() for k,v in fits.items()},
                 quality_counts=dict(zip(('valid','missing_or_uncertain','reacquiring','off_axis'),map(int,reasons))),events=events)
