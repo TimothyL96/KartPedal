@@ -4,17 +4,18 @@
 
 Keep two independent offline loggers, one shoe and one shin IMU per leg. Preserve V18 capture, journal recovery and the existing estimator. No phone, kart modification, RaceBox or pressure sensor is required. Treat V18 as the historical baseline. Follow the [roadmap](../TODO.md) for changes.
 
-KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motion, qualified action candidates and export. Karting 7 owns the shared RaceBox/DJI/wearable timeline, edits, track layout, kart classes, spatial comparisons, coaching, history and Horizon. A standalone desktop workflow remains useful for bench diagnostics and calibration. Keep existing video, GPS and LVZ adapters compatible while extracting the reusable measurement result. This avoids a second analysis application and conflicting time corrections.
+KartPedal owns sensor clocks, cross-leg alignment, orientation, calibrated motion, qualified action candidates and export. Karting 7 owns the shared RaceBox/DJI/wearable timeline, edits, track layout, kart classes, spatial comparisons, coaching, history and Horizon. A standalone desktop workflow remains useful for bench diagnostics and calibration. The CLI produces exchange v1 directly. The desktop still uses the LVZ adapter. The planned desktop export should prepare the same reviewed job for both routes and share the measurement engine. This avoids a second analysis application and conflicting time corrections.
 
 ## Standalone exchange v1
 
-Run `python measurement/pipeline.py measurement/example-exchange.json measurement/user-data/demo --exchange` with the project environment and Node. Use a fresh destination. Share only its `exchange/` directory. The existing LVZ jobs continue to use the default adapter without this flag. Copy the job and remove either leg for single-side processing. Paths resolve from the job. Supply logger-second calibration windows. Video, GPS and automatic LED detection are ignored in exchange mode.
+Run `python measurement/pipeline.py measurement/example-exchange.json measurement/user-data/demo --exchange` with the project environment and Node. Use a fresh destination. Select only its `exchange/` directory for local import. Read the [operator handoff](KARTING_7.md) for real inputs, privacy and clock boundaries. The existing LVZ jobs continue to use the default adapter without this flag. Copy the job and remove either leg for single-side processing. Paths resolve from the job. Supply logger-second calibration windows. Video, GPS and automatic LED detection are ignored in exchange mode.
 
 Read UTF-8 JSON and comma-separated tables with headers. Require `kartpedal/1`, declared units and matching SHA-256 digests (see `measurement/exchange.py`). The root manifest indexes L and/or R subdirectories. Within each, times are seconds from the first committed MCU sample unless marked MCU or raw. Clock ID is side/boot. Sensor clocks are keyed by stream and epoch. A missing table for a declared leg is an error. Native rows keep the V18 flags, original counts in acceleration then gyro XYZ order and calibrated hinge-frame components before pivot correction. When clock_valid is zero elapsed time falls back to MCU time for diagnosis only. Sensor configuration lives in calibration, observed rates in quality. Motion uses a separate 100 Hz grid. Estimated confidence is qualitative. Source hashes cover original SD data files. Firmware hash is as reported by the device, including synthetic placeholders. A consumer should need neither LapViz nor a firmware decoder. Keep source files immutable and available for reprocessing.
 
 | File | Required meaning |
 |---|---|
 | manifest.json | Schema version, session ID, synthetic flag, processor, firmware format and reported firmware hash, source hashes, side, device and boot IDs, units, grid rate and table hashes |
+| intervals.csv | Root joint candidates only where both supported roles overlap on one verified reference after uncertainty trimming. The file can contain only a header. |
 | clocks.json and anchors.jsonl | Clock IDs and origins, original paired times, fit/check role, source and resolution, offset, slope, valid interval, fit and independent residuals, uncertainty and alignment status |
 | calibration.json | Profile ID, device/configuration binding, mounting frame, bias, neutral, direction, geometry checks and processing thresholds |
 | imu_*_e*.csv | Archival CSV per sensor with epoch, sequence, raw tick, MCU microseconds, reconstructed elapsed time, counts, calibrated axes, flags and clock validity. Preserve native sample instants. |
@@ -34,7 +35,7 @@ elapsed_s,side,angle_deg,rate_deg_s,valid,reason
 
 The 30.773 s threshold crossing was confirmed at 30.820 s. Neither timestamp proves pedal contact. A consumer maps the declared clock to its own timeline once, samples valid motion for display and compares event crossings with their uncertainty.
 
-## Current implementation · how a sensor sample reaches LapViz
+## Current implementation · measurement and export routes
 
 ```mermaid
 flowchart LR
@@ -45,6 +46,9 @@ flowchart LR
     C --> M[Relative angle, rate, events and quality]
     V[DJI source frames and filmed LEDs] --> T[Per-clip time alignment]
     G[RaceBox UTC and track crossings] --> T
+    M --> X[Standalone exchange v1]
+    A[Reviewed marker pairs and reference ID] -. optional .-> X
+    X --> K[Karting 7 analysis]
     M --> E[Native-rate LVZ adapter]
     T --> E
     M --> O[Transparent strip adapter]
@@ -63,7 +67,7 @@ flowchart LR
 | Publication to disk | The pipeline uses a temporary directory and publishes a complete run into a fresh destination. Native LVZ retains separate foot and GPS sample groups. The video adapter consumes the same motion and time grid. [Pipeline](../measurement/pipeline.py) · [LVZ writer](../measurement/export_lvz.py) · [Strip renderer](../measurement/overlay.py) |
 | Verification | The simulator writes raw sensor recordings and the real journal. Truth is stored separately and used for scoring. Re-journalling changed gyro bytes changes estimated motion. The held-out mounting tests the same model with different mounting/noise. [Simulator](../measurement/raw_sim.py) · [Acceptance scorer](../measurement/acceptance.py) |
 
-The desktop orchestrates import, calibration, alignment and export locally. Studio handles lap analysis. VBO remains an experiment because its tested round trip populated invalid angles. The earliest caption/CSV examples remain available in the [format experiment archive](../software-v18/integration-evidence/RESULTS.md).
+The desktop orchestrates local LVZ export for LapViz Studio. Karting 7 reads the [v1 writer](../measurement/exchange.py) output directly. Keep VBO experimental for wearable exchange because its tested round trip populated invalid angles. The earliest caption/CSV examples remain available in the [format experiment archive](../software-v18/integration-evidence/RESULTS.md).
 
 ## Applying clock evidence
 

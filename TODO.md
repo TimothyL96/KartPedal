@@ -2,11 +2,54 @@
 
 See [exchange v1](docs/ARCHITECTURE.md), [software results](docs/TEST_RESULTS.md) and the [bench checklist](docs/HARDWARE_FIRST_TEST.md) for completed work and acceptance criteria. The driver owns all physical checks. Both bare boards have passed diagnostic USB heartbeat only.
 
-**Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study
+**End goal**  One private outing folder → reviewed calibration and clocks → one desktop or CLI export → verified Karting 7 analysis. A single logger still works independently.
+
+[Driver handoff](docs/KARTING_7.md) · [Contract](docs/ARCHITECTURE.md#standalone-exchange-v1)
+
+**Software sequence**  S01 can run alongside S02 → S03 → S04 → S05 → S06. Start S02 if security evidence is unavailable. The desktop currently exports LVZ. The standalone CLI already produces exchange v1.
+
+**Driver sequence**  H1 Logging → H2 Fit → H3 Validation → H4 Optional study. Keep these evidence gates open until demonstrated.
 
 ## S01 · Software maintenance in parallel
 
 - [ ] Review [dependency alerts](https://github.com/TimothyL96/KartPedal/security/dependabot) reported during the last push. Confirm affected manifests and runtime exposure, prioritize critical and high findings, test compatible fixes and document residual risk. This can proceed without hardware.
+
+## S02 · Prepare one outing consistently
+
+A boot folder identifies a recording. A loose file or a matching duration cannot establish the correct side or session.
+
+- [ ] Add folder intake and one shared preparation path for the CLI and desktop. Discover complete boots, original camera chapters and optional GPS metadata. Separate stints and refits. Confirm assignments, reject mismatched sides and repeated boots, preserve overrides and allow one leg without any other source.
+- [ ] Validate job fields, units, writable destinations and relative paths up front. Keep raw inputs immutable. Reopen a saved job after relinking moved files and verify that it resolves the same source hashes. Keep existing settings readable.
+
+## S03 · Review calibration and clocks
+
+A valid local angle can survive a failed camera fit. Isolate measurement from the optional alignment step.
+
+- [ ] Reuse manual marker entry and LED detection for v1 preparation. Show logged IDs, camera frames, actual presentation times, source resolution and fit/check roles. Handle missed or duplicate pulses, split clips, resets and unsupported intervals without inventing a shared clock.
+- [ ] Convert video calibration windows to logger seconds only through a verified per-side fit. Preserve original observations, clock ID, converted windows and provenance. Prove manual and detected equivalents against the same fixture. Test variable cadence, known drift, failed holdout and missing timing. Apply each mapping once.
+- [ ] Expose per-side role, mount, sign, cycle count and action interval with evidence. Enforce the [clock and geometry checks](docs/KARTING_7.md#job-fields-and-clock-boundaries). Reject stale calibration after refit. Preserve motion-only results when action evidence is insufficient.
+
+## S04 · Desktop export and review
+
+The driver should see exactly what will reach the analysis desk before accepting an export.
+
+- [ ] Add **Export for Karting 7** alongside LVZ. Use the same validated job and exchange writer as the CLI. Show progress, cancellation, recovery, a fresh destination and **Open exchange folder**. Do not publish partial output. Keep standalone and optional LVZ workflows operational.
+- [ ] Present each side's integrity, valid coverage, losses, clipping, clock support, held-out residuals and uncertainty with clear next actions. Distinguish local only, motion only, aligned candidates, synthetic fixtures and rejected inputs. Verify that one failed side cannot create joint claims.
+- [ ] Exercise bench-only, one-leg, two-leg and incomplete outings. Check keyboard navigation, resizing and legibility. Self-review the actual desktop flow and correct confusing or unsafe defaults.
+
+## S05 · Verify the downstream handoff
+
+Matching clock labels alone cannot establish which video frames back an edited session.
+
+- [ ] Validate the completed package before handoff, including required tables, units, hashes and synthetic provenance. Retain explicit source clock and support intervals. Surface the reference ID and give the exact consumer mapping instructions for camera and RaceBox clocks.
+- [ ] Verify fresh CLI and desktop outputs in the Karting 7 reader. Compare supported rows, clock fits, mapped event times and gap masks. Exercise wrong references, tampering, missing legs, splits, trims and first/interior/final checks. Confirm measurements stay absent across loss or outside clock support. Record consumer changes separately if required.
+
+## S06 · Release and repeatability
+
+A new checkout must reproduce the workflow with the documented prerequisites and private outputs.
+
+- [ ] Repeat the [software suite](AGENTS.md) and long synthetic export. Record duration, memory, coverage, throughput and regressions against [existing evidence](docs/TEST_RESULTS.md). Verify recovery from cancellation, low space and interrupted input. Check private artifacts, paths and identifiers stay out of Git.
+- [ ] Verify installation, demo, real-job template and upgrade from saved settings. Update the guide index and operator workflow to match the shipped interface. Record software evidence separately from H1–H4 and list any remaining physical acceptance gaps.
 
 ## H1 · Qualify one logger
 

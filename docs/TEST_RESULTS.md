@@ -83,3 +83,10 @@ Separate ideal angle test, 20 repeats of 0→12→6→10→0°. Reapplication pr
 Run `python -B measurement/benchmark.py measurement/artifacts/endurance-final/job.json measurement/user-data/benchmark-v1 --exchange` into a fresh destination. The 13,500 s synthetic R job exported 2,699,917 native samples and 1,350,091 local rows in 29.54 s with 150.5 MiB sampled peak combined RSS at 100 ms intervals. The logger runs 67 ppm fast, so its local span differs from the reference duration. Counts were 1,349,424 valid, 113 missing or uncertain, 545 reacquiring and 9 off-axis. After timing, checksum and CSV mask verification passed. Karting 7 independently loaded the full package and correctly omitted shared claims without marker resolution or a reference ID. The two-leg demo separately exercises aligned events.
 
 All 17 existing regressions and seven additional tests passed. Hardware remains at the bare-board heartbeat milestone. Follow [first-leg evidence](HARDWARE_FIRST_TEST.md) and the physical roadmap before wearable trials.
+
+
+## Handoff review · 15 December 2026
+
+The project environment passed all seven discovered measurement tests, including a temporary two-leg exchange and single-leg export. Karting 7 passed four wearable reader tests with the saved synthetic exchange, including its producer check. The separate 17-case legacy regression and long export were not repeated in this documentation review. See [software checks](../AGENTS.md#software-checks).
+
+The desktop currently exports LVZ. Exchange v1 runs from the CLI. Review confirmed that standalone processing skips video, GPS and automatic LED lookup. The [operator handoff](KARTING_7.md) describes the required inputs. Hardware status remains unchanged.

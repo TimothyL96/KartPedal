@@ -1,6 +1,8 @@
 # 🚀 First export on Windows
 
-**On this PC, double-click [Start KartPedal.cmd](../Start%20KartPedal.cmd).** The launcher selects the project’s Python environment. The demo already includes both SD trees, a camera clip, a RaceBox-format file and filmed marker locations.
+For Karting 7, use the [standalone export and handoff](KARTING_7.md). The instructions below cover the desktop LVZ workflow.
+
+**Double-click [Start KartPedal.cmd](../Start%20KartPedal.cmd).** The launcher selects the project’s Python environment. The demo already includes both SD trees, a camera clip, a RaceBox-format file and filmed marker locations.
 
 1. Under **Inputs**, click **Load synthetic demo**. The video and CSV paths appear. Leave the supplied calibration and marker settings in place.
 2. Click **Process and export LVZ**. Follow the progress on **Quality**. The first run can take longer while Python compiles the estimator.

@@ -18,6 +18,8 @@
 
 ## Match each independent clock
 
+The following desktop marker controls belong to the LVZ workflow. For exchange v1, supply logger-second calibration windows and reviewed marker pairs following [the clock checklist](KARTING_7.md#job-fields-and-clock-boundaries). Automatic LED detection is currently skipped by the standalone exporter.
+
 | Clock | What you do | What to inspect |
 |---|---|---|
 | Shoe/shin → their logger | Automatic from FIFO sensor ticks, read brackets and reset epochs | `sensor_clocks` lists anchor count, µs per tick and maximum fit residual per sensor/epoch. |

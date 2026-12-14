@@ -2,13 +2,16 @@
 
 [📚 Guides](docs/README.md) · [📋 Open batches](TODO.md) · [🔗 Exchange v1](docs/ARCHITECTURE.md)
 
-**H1 Logging → H2 Fit → H3 Motion validation → H4 Optional pressure study**
+**One outing folder → calibrated ankle motion → Karting 7 analysis**
 
-Software dependency review can proceed in parallel. The driver handles the physical checks.
+KartPedal estimates heel-supported ankle excursion and angular rate from shoe and shin recordings on either leg. The goal is one reviewed desktop export that carries clock evidence, gaps and uncertainty into Karting 7. A single logger remains useful for standalone diagnostics.
 
-See when each foot moves through a corner. KartPedal takes the raw six-axis recordings from a shoe and a shin, estimates their relative angle and puts that trace alongside speed and lap distance in LapViz Studio. A transparent ankle strip carries the same measurements into a video edit.
-
-**The desktop exports LVZ. The standalone processor exports KartPedal v1 for Karting 7.** The optional DJI clip supplies a clock. A filmed LED flash identifies the same instant in the logger and the video. The clip stays separate, so you can open it beside the telemetry in Studio or use it in a later edit. [How the flashes are matched](docs/CALIBRATION_AND_SYNC.md)
+| Goal | Available route |
+| --- | --- |
+| Hand over a recording | [What to copy and what an agent processes](docs/KARTING_7.md) |
+| Export for Karting 7 today | [Standalone exchange v1 command](docs/KARTING_7.md#what-the-processing-agent-does) |
+| Check a card or create an LVZ | [Windows desktop](docs/QUICK_START.md) |
+| Continue development | [Software and physical batches](TODO.md) |
 
 **Bench status · 13 December 2026.** Both bare XIAO ESP32-S3 Plus boards passed diagnostic USB flashing and heartbeat. Production firmware has been compiled. Sensor, storage, power, mounting and driving accuracy remain unqualified. [Continue the first-leg checks](docs/HARDWARE_FIRST_TEST.md)
 
@@ -18,7 +21,7 @@ See when each foot moves through a corner. KartPedal takes the raw six-axis reco
 
 [Watch the 9.3 s edit](measurement/artifacts/final/review.mp4) · [Open the demo telemetry](measurement/artifacts/final/KartPedal.lvz) · [Get the transparent strip](measurement/artifacts/final/ankle-strip.mov)
 
-## Run it on Windows
+## Try the optional LVZ demo on Windows
 
 1. Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). Select **Load synthetic demo**, then **Process and export LVZ**.
 2. When **LVZ ready** appears, select **Show finished export folder**. Each run gets its own directory under `measurement/user-data/exports/`.

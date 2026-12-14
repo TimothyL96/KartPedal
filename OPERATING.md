@@ -1,5 +1,7 @@
 # Operating KartPedal on Windows
 
+For Karting 7, [copy one stint and export v1](docs/KARTING_7.md). The desktop currently covers integrity checks, calibration and optional LVZ.
+
 Double-click [Start KartPedal.cmd](Start%20KartPedal.cmd). For a first run, choose **Load synthetic demo** and **Process and export LVZ**. **Show finished export folder** opens the result.
 
 | Task | Guide |

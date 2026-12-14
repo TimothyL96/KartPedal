@@ -6,6 +6,7 @@
 
 | When | Open |
 |---|---|
+| Give an agent a recording or export for Karting 7 | [Outing handoff and v1 command](KARTING_7.md) |
 | First launch or a fresh PC | [Quick start and installation](QUICK_START.md) |
 | The parcel arrives | [First hardware test, wiring and side-specific flashing](HARDWARE_FIRST_TEST.md) |
 | Packing for practice or processing a card | [Track and desktop checklist](USER_GUIDE.md) |
